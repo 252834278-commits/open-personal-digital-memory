@@ -1,6 +1,6 @@
-# Open Personal Digital Memory (OPDM)
+# ATHENA — Personal Intelligence
 
-**An open-source, local-first platform for personal life archives, authorized digital-trace ingestion, evidence-based self-understanding, and AI-assisted reflection.**
+**An open-source, local-first personal intelligence system for life memory, authorized digital-trace ingestion, evidence-based self-understanding, and AI-assisted reflection.**
 
 [简体中文](#中文) · [English](#english)
 
@@ -10,7 +10,7 @@
 
 ### 项目简介
 
-Open Personal Digital Memory（OPDM）帮助个人建立长期、可追溯、可修正的数字人生档案，并在用户授权和审核的基础上，利用 AI 辅助理解人生经历、行为模式、思维方式、价值观与长期目标。
+ATHENA Personal Intelligence（ATHENA）帮助个人建立长期、可追溯、可修正的数字人生档案，并在用户授权和审核的基础上，利用 AI 辅助理解人生经历、行为模式、思维方式、价值观与长期目标。
 
 **核心理念：记录人生、理解自己、辅助决策。**
 
@@ -149,7 +149,7 @@ AI Applications (Personal Q&A / Decision Support / Reflection)
 
 ## English
 
-Open Personal Digital Memory (OPDM) is an open-source, local-first platform for preserving personal life history, importing user-authorized digital traces, building evidence-linked cognitive reports, and supporting AI-assisted reflection and decision-making.
+ATHENA — Personal Intelligence is an open-source, local-first platform for preserving personal life history, importing user-authorized digital traces, building evidence-linked cognitive reports, and supporting AI-assisted reflection and decision-making.
 
 **Core modules:** Personal Digital Archive; Life Interview Engine; authorized Weibo data importer; user-assisted WeChat Moments importer; Knowledge Graph; Personal Cognitive Report; AI Thinking Partner.
 
