@@ -4,7 +4,7 @@
 
 [简体中文](#中文) · [English](#english)
 
-> **Project status: Early-stage project.** The first reusable memory-core and interview-validation functions are implemented with automated tests. Social-source adapters, cognitive reports, and the user-facing AI application remain planned.
+> **Project status: Early-stage project.** The reusable memory core, file-based social import, interview engine, evidence-first cognitive report, and local Thinking Partner context layer have initial implementations with automated tests. A complete user-facing AI chat application remains planned.
 
 ## 中文
 
@@ -167,4 +167,4 @@ ATHENA — Personal Intelligence is an open-source, local-first platform for pre
 
 **Principles:** local-first ownership of personal data; explicit authorization for every data source; evidence and provenance for material conclusions; human review before important memory changes; clear separation of facts, opinions, AI observations and unknowns; no bypassing of platform access controls or privacy settings; public repository contains generic code and synthetic data only.
 
-**Project status:** The first reusable memory-core and interview-validation functions are implemented with automated tests. Social-source adapters, cognitive reports, and the user-facing AI application remain planned.
+**Project status:** The reusable memory core, file-based social import, interview engine, evidence-first cognitive report, and local Thinking Partner context layer have initial implementations with automated tests. A complete user-facing AI chat application remains planned.
