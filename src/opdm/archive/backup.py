@@ -36,7 +36,9 @@ def sha256_file(path: str | Path) -> str:
 
 
 def _integrity_check(path: Path) -> None:
-    with sqlite3.connect(f"file:{path.resolve()}?mode=ro", uri=True) as con:
+    from contextlib import closing
+
+    with closing(sqlite3.connect(f"file:{path.resolve()}?mode=ro", uri=True)) as con:
         result = con.execute("PRAGMA integrity_check").fetchone()[0]
         if result != "ok":
             raise ValueError(f"SQLite integrity check failed: {result}")
