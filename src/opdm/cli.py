@@ -7,9 +7,12 @@ import os
 import sys
 
 from opdm.archive.backup import create_encrypted_backup, restore_encrypted_backup
-from opdm.archive.database import initialize_database
+from opdm.archive.database import initialize_database, get_schema_version, migrate_database
 from opdm.archive.importer import import_jsonl
 from opdm.archive.query import get_memory, get_stats, get_timeline, search_memories
+from opdm.archive.relations import (
+    add_person, add_event, link_person, link_event, list_people, list_events
+)
 
 
 def _key_from_environment() -> bytes:
@@ -29,6 +32,12 @@ def _parser() -> argparse.ArgumentParser:
 
     init = sub.add_parser("init", help="Initialize a new empty database")
     init.add_argument("--db", required=True)
+
+    migrate = sub.add_parser("migrate", help="Apply known forward-only schema migrations")
+    migrate.add_argument("--db", required=True)
+
+    schema = sub.add_parser("schema-version", help="Show current database schema version")
+    schema.add_argument("--db", required=True)
 
     stats = sub.add_parser("stats", help="Show memory statistics")
     stats.add_argument("--db", required=True)
@@ -55,6 +64,48 @@ def _parser() -> argparse.ArgumentParser:
     imp.add_argument("--input", required=True)
     imp.add_argument("--commit", action="store_true")
 
+    people = sub.add_parser("people", help="Manage people records")
+    people_sub = people.add_subparsers(dest="people_command", required=True)
+    people_list = people_sub.add_parser("list", help="List people")
+    people_list.add_argument("--db", required=True)
+    people_add = people_sub.add_parser("add", help="Add a person; preview by default")
+    people_add.add_argument("--db", required=True)
+    people_add.add_argument("--id", required=True)
+    people_add.add_argument("--name", required=True)
+    people_add.add_argument("--relationship", default="unknown")
+    people_add.add_argument("--notes", default="")
+    people_add.add_argument("--privacy", choices=["normal", "private", "sensitive"], default="private")
+    people_add.add_argument("--commit", action="store_true")
+
+    events = sub.add_parser("events", help="Manage life events")
+    events_sub = events.add_subparsers(dest="events_command", required=True)
+    events_list = events_sub.add_parser("list", help="List life events")
+    events_list.add_argument("--db", required=True)
+    events_add = events_sub.add_parser("add", help="Add an event; preview by default")
+    events_add.add_argument("--db", required=True)
+    events_add.add_argument("--id", required=True)
+    events_add.add_argument("--title", required=True)
+    events_add.add_argument("--description", default="")
+    events_add.add_argument("--start")
+    events_add.add_argument("--end")
+    events_add.add_argument("--precision", choices=["exact_day", "month", "year", "life_stage", "unknown"], default="unknown")
+    events_add.add_argument("--location", default="")
+    events_add.add_argument("--source-ref", default="")
+    events_add.add_argument("--commit", action="store_true")
+
+    lp = sub.add_parser("link-person", help="Link a person to a memory; preview by default")
+    lp.add_argument("--db", required=True)
+    lp.add_argument("--memory-id", required=True)
+    lp.add_argument("--person-id", required=True)
+    lp.add_argument("--role", default="mentioned")
+    lp.add_argument("--commit", action="store_true")
+
+    le = sub.add_parser("link-event", help="Link an event to a memory; preview by default")
+    le.add_argument("--db", required=True)
+    le.add_argument("--memory-id", required=True)
+    le.add_argument("--event-id", required=True)
+    le.add_argument("--commit", action="store_true")
+
     backup = sub.add_parser("backup", help="Create an encrypted SQLite snapshot")
     backup.add_argument("--db", required=True)
     backup.add_argument("--output", required=True)
@@ -71,6 +122,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "init":
             print(json.dumps({"database": str(initialize_database(args.db))}, ensure_ascii=False))
+        elif args.command == "migrate":
+            print(json.dumps(migrate_database(args.db), ensure_ascii=False, indent=2))
+        elif args.command == "schema-version":
+            print(json.dumps({"schema_version": get_schema_version(args.db)}, ensure_ascii=False))
         elif args.command == "stats":
             print(json.dumps(get_stats(args.db), ensure_ascii=False, indent=2))
         elif args.command == "search":
@@ -88,6 +143,25 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "import":
             result = import_jsonl(args.db, args.input, commit=args.commit)
             print(json.dumps(result.__dict__, ensure_ascii=False, indent=2))
+        elif args.command == "people" and args.people_command == "list":
+            print(json.dumps(list_people(args.db), ensure_ascii=False, indent=2))
+        elif args.command == "people" and args.people_command == "add":
+            result = add_person(args.db, args.id, args.name, args.relationship,
+                                notes=args.notes, privacy=args.privacy, commit=args.commit)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        elif args.command == "events" and args.events_command == "list":
+            print(json.dumps(list_events(args.db), ensure_ascii=False, indent=2))
+        elif args.command == "events" and args.events_command == "add":
+            result = add_event(args.db, args.id, args.title, description=args.description,
+                               start=args.start, end=args.end, precision=args.precision,
+                               location=args.location, source_ref=args.source_ref, commit=args.commit)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        elif args.command == "link-person":
+            result = link_person(args.db, args.memory_id, args.person_id, role=args.role, commit=args.commit)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        elif args.command == "link-event":
+            result = link_event(args.db, args.memory_id, args.event_id, commit=args.commit)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
         elif args.command == "backup":
             print(json.dumps(create_encrypted_backup(args.db, args.output, _key_from_environment()), ensure_ascii=False, indent=2))
         elif args.command == "restore":
