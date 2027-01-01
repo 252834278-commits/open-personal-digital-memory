@@ -45,3 +45,8 @@ attachments/
 .vscode/
 *.swp
 *.swo
+
+# Local interview sessions may contain highly personal answers
+private/
+*.session.json
+*interview-session*.json
