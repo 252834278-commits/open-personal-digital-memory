@@ -134,8 +134,9 @@ AI Applications (Personal Q&A / Decision Support / Reflection)
 - 访谈批次字段校验和 JSONL 导出。
 - GitHub Actions 自动运行 pytest。
 
-**尚未实现：**
-- 兼容旧版命令行脚本的完整 CLI。
+**已实现并有自动化测试：**
+- ATHENA 命令行入口：数据库初始化、导入、统计、搜索、时间线和单条记忆查询。
+- AES-256-GCM 加密 SQLite 快照与安全恢复（需要独立保管 32 字节密钥）。
 - 微博和微信朋友圈来源适配器。
 - 个人知识图谱可视化。
 - 认知报告生成和 AI Thinking Partner。
