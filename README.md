@@ -127,18 +127,22 @@ AI Applications (Personal Q&A / Decision Support / Reflection)
 ### 当前实现状态
 
 **已实现并有自动化测试：**
-- SQLite v0.2.0 schema 初始化（仅限新建/空数据库）。
+- SQLite v0.2.0 schema 初始化（仅限新建/空数据库）及 0.2.0 → 0.2.1 前向迁移。
 - 只读统计、关键词搜索、时间线和单条记忆查询。
 - JSONL/内存对象导入，默认 Dry Run，拒绝覆盖已有 memory ID。
-- 人物、事件及关联管理 Python API，默认预览，写入需要显式 commit。
+- 人物、事件及关联管理 API 和 CLI，默认预览，写入需要显式 commit。
 - 访谈批次字段校验和 JSONL 导出。
 - ATHENA CLI：初始化、Schema 版本查询和迁移、导入、统计、搜索、时间线、单条记忆查询、人物/事件管理及关联。
 - AES-256-GCM 加密 SQLite 快照与安全恢复（需要独立保管 32 字节密钥）。
+- 用户提供的微博 JSON/JSONL/NDJSON 导入适配器。
+- 用户辅助提供的微信朋友圈 JSON/JSONL/NDJSON 导入适配器。
+- 社交导入候选导出，默认 pending_review，不直接写入正式记忆库。
 - GitHub Actions 自动运行 pytest。
 
 **尚未实现：**
+- 平台登录、网页自动化采集或官方 API 连接器。
+- 对各种真实平台导出格式的全面兼容；目前采用保守字段映射。
 - 完整旧版命令行兼容层及批量关系管理。
-- 微博和微信朋友圈来源适配器。
 - 个人知识图谱可视化。
 - 认知报告生成和 AI Thinking Partner。
 - 图形化本地用户界面。
