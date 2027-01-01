@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox syntax for tracking.
 
-**Goal:** Port the generic, reusable v0.7 memory foundation into the public OPDM package without copying personal records, private configuration, or repository history.
+**Goal:** Port the generic, reusable v0.7 memory foundation into the public ATHENA package without copying personal records, private configuration, or repository history.
 
 **Architecture:** Preserve the existing SQLite data model and conservative workflows while moving reusable logic into importable `src/opdm` modules. Keep command-line entry points thin, keep database initialization explicit, and use synthetic temporary databases in tests.
 
