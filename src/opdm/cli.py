@@ -14,7 +14,7 @@ from opdm.archive.relations import (
     add_person, add_event, link_person, link_event, list_people, list_events
 )
 from opdm.ingestion.common import ingest_file, export_candidates
-from opdm.interview.engine import (new_session, get_progress, select_next_question, record_answer, update_dimension, load_session, save_session, STATUSES)
+from opdm.cognitive.report import build_report_from_database\nfrom opdm.interview.engine import (new_session, get_progress, select_next_question, record_answer, update_dimension, load_session, save_session, STATUSES)
 
 
 def _key_from_environment() -> bytes:
@@ -113,6 +113,11 @@ def _parser() -> argparse.ArgumentParser:
     ingest.add_argument("--input", required=True)
     ingest.add_argument("--output", required=True)
     ingest.add_argument("--confirm-authorized-source", action="store_true")
+
+    cognitive = sub.add_parser("cognitive-report", help="Build an evidence-linked cognitive report")
+    cognitive.add_argument("--db", required=True)
+    cognitive.add_argument("--output", required=True)
+    cognitive.add_argument("--min-evidence", type=int, default=2)
 
     interview = sub.add_parser("interview", help="Manage a local nine-dimension interview session")
     interview_sub = interview.add_subparsers(dest="interview_command", required=True)
@@ -213,6 +218,16 @@ def main(argv: list[str] | None = None) -> int:
                 "review_status": "pending_review",
                 "output": output
             }, ensure_ascii=False, indent=2))
+        elif args.command == "cognitive-report":
+            output = os.path.expanduser(args.output)
+            if os.path.exists(output):
+                raise FileExistsError(f"Output already exists; refusing to overwrite: {output}")
+            report = build_report_from_database(args.db, min_evidence=args.min_evidence)
+            with open(output, "x", encoding="utf-8") as handle:
+                json.dump(report, handle, ensure_ascii=False, indent=2)
+                handle.write("\\n")
+            print(json.dumps({"report_id": report["report_id"], "output": output,
+                              "models": len(report["models"])}, ensure_ascii=False))
         elif args.command == "interview":
             if args.interview_command == "init":
                 state = new_session(session_id=args.session_id, max_questions=args.max_questions)
