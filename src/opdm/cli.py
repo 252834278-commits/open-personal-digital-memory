@@ -106,6 +106,12 @@ def _parser() -> argparse.ArgumentParser:
     le.add_argument("--event-id", required=True)
     le.add_argument("--commit", action="store_true")
 
+    ingest = sub.add_parser("ingest", help="Normalize an authorized social export to review-only JSONL")
+    ingest.add_argument("--source", choices=["weibo", "wechat_moments"], required=True)
+    ingest.add_argument("--input", required=True)
+    ingest.add_argument("--output", required=True)
+    ingest.add_argument("--confirm-authorized-source", action="store_true")
+
     backup = sub.add_parser("backup", help="Create an encrypted SQLite snapshot")
     backup.add_argument("--db", required=True)
     backup.add_argument("--output", required=True)
