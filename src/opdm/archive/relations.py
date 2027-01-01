@@ -1,4 +1,5 @@
 """People, life-event, and link management. Mutations preview by default."""
+from contextlib import closing
 from pathlib import Path
 import json
 import sqlite3
@@ -32,7 +33,7 @@ def add_person(db_path: str | Path, person_id: str, name: str, relation: str,
                *, notes: str = "", privacy: str = "private", commit: bool = False) -> dict:
     if privacy not in {"normal", "private", "sensitive"}:
         raise ValueError("invalid privacy level")
-    with _connect(db_path) as con:
+    with closing(_connect(db_path)) as con:
         if con.execute("SELECT 1 FROM people WHERE person_id=?", (person_id,)).fetchone():
             raise ValueError(f"Person ID already exists: {person_id}")
         return _apply(con, "INSERT INTO people(person_id,display_name,relationship_type,notes,privacy_level) VALUES(?,?,?,?,?)",
@@ -45,7 +46,7 @@ def add_event(db_path: str | Path, event_id: str, title: str, *, description: st
               location: str = "", source_ref: str = "", commit: bool = False) -> dict:
     if precision not in {"exact_day", "month", "year", "life_stage", "unknown"}:
         raise ValueError("invalid date precision")
-    with _connect(db_path) as con:
+    with closing(_connect(db_path)) as con:
         if con.execute("SELECT 1 FROM life_events WHERE event_id=?", (event_id,)).fetchone():
             raise ValueError(f"Event ID already exists: {event_id}")
         return _apply(con,
@@ -57,7 +58,7 @@ def add_event(db_path: str | Path, event_id: str, title: str, *, description: st
 
 def link_person(db_path: str | Path, memory_id: str, person_id: str, *, role: str = "mentioned",
                 commit: bool = False) -> dict:
-    with _connect(db_path) as con:
+    with closing(_connect(db_path)) as con:
         if not con.execute("SELECT 1 FROM memory_records WHERE memory_id=?", (memory_id,)).fetchone():
             raise ValueError(f"Memory not found: {memory_id}")
         if not con.execute("SELECT 1 FROM people WHERE person_id=?", (person_id,)).fetchone():
@@ -71,7 +72,7 @@ def link_person(db_path: str | Path, memory_id: str, person_id: str, *, role: st
 
 
 def link_event(db_path: str | Path, memory_id: str, event_id: str, *, commit: bool = False) -> dict:
-    with _connect(db_path) as con:
+    with closing(_connect(db_path)) as con:
         if not con.execute("SELECT 1 FROM memory_records WHERE memory_id=?", (memory_id,)).fetchone():
             raise ValueError(f"Memory not found: {memory_id}")
         if not con.execute("SELECT 1 FROM life_events WHERE event_id=?", (event_id,)).fetchone():
@@ -85,10 +86,10 @@ def link_event(db_path: str | Path, memory_id: str, event_id: str, *, commit: bo
 
 
 def list_people(db_path: str | Path) -> list[dict]:
-    with _connect(db_path) as con:
+    with closing(_connect(db_path)) as con:
         return [dict(row) for row in con.execute("SELECT * FROM people ORDER BY person_id")]
 
 
 def list_events(db_path: str | Path) -> list[dict]:
-    with _connect(db_path) as con:
+    with closing(_connect(db_path)) as con:
         return [dict(row) for row in con.execute("SELECT * FROM life_events ORDER BY COALESCE(start_date,'9999')")]
