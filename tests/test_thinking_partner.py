@@ -38,7 +38,7 @@ def test_context_pack_has_explicit_citations_and_bounded_size():
     assert len(pack["context"]) <= 450
     assert pack["citations"]
     assert all(item["memory_id"].startswith("SYN-TP-") for item in pack["citations"])
-    assert "Do not treat AI observations as facts" in pack["usage_rules"]
+    assert any(rule.startswith("Do not treat AI observations as facts") for rule in pack["usage_rules"])
 
 
 def test_messages_separate_user_question_from_retrieved_context():
