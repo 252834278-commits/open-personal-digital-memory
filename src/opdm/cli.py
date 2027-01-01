@@ -168,6 +168,21 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "link-event":
             result = link_event(args.db, args.memory_id, args.event_id, commit=args.commit)
             print(json.dumps(result, ensure_ascii=False, indent=2))
+        elif args.command == "ingest":
+            if not args.confirm_authorized_source:
+                raise PermissionError("Pass --confirm-authorized-source only if you are authorized to process this export")
+            output = os.path.expanduser(args.output)
+            if os.path.exists(output):
+                raise FileExistsError(f"Output already exists; refusing to overwrite: {output}")
+            batch = ingest_file(args.input, source_type=args.source, authorization_confirmed=True)
+            export_candidates(batch, output)
+            print(json.dumps({
+                "source_type": batch.source_type,
+                "source_file": batch.source_file,
+                "candidate_count": len(batch.records),
+                "review_status": "pending_review",
+                "output": output
+            }, ensure_ascii=False, indent=2))
         elif args.command == "backup":
             print(json.dumps(create_encrypted_backup(args.db, args.output, _key_from_environment()), ensure_ascii=False, indent=2))
         elif args.command == "restore":
