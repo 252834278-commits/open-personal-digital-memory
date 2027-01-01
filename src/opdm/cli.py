@@ -15,6 +15,7 @@ from opdm.archive.relations import (
 )
 from opdm.ingestion.common import ingest_file, export_candidates
 from opdm.cognitive.report import build_report_from_database
+from opdm.thinking_partner.context import build_context_from_database
 from opdm.interview.engine import (new_session, get_progress, select_next_question, record_answer, update_dimension, load_session, save_session, STATUSES)
 
 
@@ -114,6 +115,13 @@ def _parser() -> argparse.ArgumentParser:
     ingest.add_argument("--input", required=True)
     ingest.add_argument("--output", required=True)
     ingest.add_argument("--confirm-authorized-source", action="store_true")
+
+    thinking_context = sub.add_parser("thinking-context", help="Build a local evidence context pack without contacting a model")
+    thinking_context.add_argument("--db", required=True)
+    thinking_context.add_argument("--query", required=True)
+    thinking_context.add_argument("--output", required=True)
+    thinking_context.add_argument("--limit", type=int, default=12)
+    thinking_context.add_argument("--max-chars", type=int, default=6000)
 
     cognitive = sub.add_parser("cognitive-report", help="Build an evidence-linked cognitive report")
     cognitive.add_argument("--db", required=True)
@@ -219,6 +227,16 @@ def main(argv: list[str] | None = None) -> int:
                 "review_status": "pending_review",
                 "output": output
             }, ensure_ascii=False, indent=2))
+        elif args.command == "thinking-context":
+            output = os.path.expanduser(args.output)
+            if os.path.exists(output):
+                raise FileExistsError(f"Output already exists; refusing to overwrite: {output}")
+            pack = build_context_from_database(args.db, args.query, limit=args.limit, max_chars=args.max_chars)
+            with open(output, "x", encoding="utf-8") as handle:
+                json.dump(pack, handle, ensure_ascii=False, indent=2)
+                handle.write("\n")
+            print(json.dumps({"output": output, "evidence_status": pack["evidence_status"],
+                              "citation_count": len(pack["citations"])}, ensure_ascii=False))
         elif args.command == "cognitive-report":
             output = os.path.expanduser(args.output)
             if os.path.exists(output):
