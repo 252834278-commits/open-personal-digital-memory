@@ -13,6 +13,7 @@ from opdm.archive.query import get_memory, get_stats, get_timeline, search_memor
 from opdm.archive.relations import (
     add_person, add_event, link_person, link_event, list_people, list_events
 )
+from opdm.ingestion.common import ingest_file, export_candidates
 
 
 def _key_from_environment() -> bytes:
