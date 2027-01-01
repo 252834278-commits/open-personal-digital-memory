@@ -146,3 +146,19 @@ def validate_report(report: dict) -> None:
     for item in report.get("ai_observations_pending_review", []):
         if not item.get("memory_id") or item.get("review_required") is not True:
             raise ValueError("AI observations must remain explicitly marked for review")
+
+
+def build_report_from_database(db_path, *, report_id=None, generated_at=None, min_evidence=2):
+    """Read the archive without write access and assemble an evidence-linked report."""
+    from opdm.archive.database import connect_readonly
+
+    with connect_readonly(db_path) as con:
+        rows = con.execute(
+            """SELECT memory_id,category,title,content,memory_type,status,source_type,
+                      source_ref,source_context,event_date_start,event_date_end,recorded_at,is_current
+               FROM memory_records ORDER BY memory_id"""
+        ).fetchall()
+        records = [dict(row) for row in rows]
+    return build_cognitive_report(
+        records, report_id=report_id, generated_at=generated_at, min_evidence=min_evidence
+    )
