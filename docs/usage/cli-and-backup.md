@@ -18,6 +18,22 @@ athena init --db ./data/athena.sqlite
 
 Initialization refuses a database that already contains application tables. It does not import any records.
 
+## Schema version and upgrades
+
+Check the current schema version:
+
+```bash
+athena schema-version --db ./data/athena.sqlite
+```
+
+Apply only known forward migrations:
+
+```bash
+athena migrate --db ./data/athena.sqlite
+```
+
+Migration commands refuse missing databases and schemas newer than the installed application. Back up the database before running migrations.
+
 ## Query
 
 ```bash
@@ -42,6 +58,34 @@ athena import --db ./data/athena.sqlite --input ./reviewed-batch.jsonl --commit
 ```
 
 Existing memory IDs are never overwritten. AI observations cannot be imported with `confirmed` status.
+
+## People and life events
+
+List people or life events:
+
+```bash
+athena people list --db ./data/athena.sqlite
+athena events list --db ./data/athena.sqlite
+```
+
+Add a person or event in preview mode first. Mutations require an explicit `--commit`:
+
+```bash
+athena people add --db ./data/athena.sqlite --id SYN-PER-001 --name "Example person" --relationship friend
+athena people add --db ./data/athena.sqlite --id SYN-PER-001 --name "Example person" --relationship friend --commit
+
+athena events add --db ./data/athena.sqlite --id SYN-EVT-001 --title "Example milestone"
+athena events add --db ./data/athena.sqlite --id SYN-EVT-001 --title "Example milestone" --commit
+```
+
+Link existing records (preview by default):
+
+```bash
+athena link-person --db ./data/athena.sqlite --memory-id SYN-MEM-001 --person-id SYN-PER-001
+athena link-event --db ./data/athena.sqlite --memory-id SYN-MEM-001 --event-id SYN-EVT-001
+```
+
+Add `--commit` only after reviewing the preview.
 
 ## Encrypted backup
 
