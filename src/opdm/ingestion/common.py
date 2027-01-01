@@ -64,7 +64,7 @@ def export_candidates(batch: IngestionBatch, output_path: str | Path) -> Path:
     """Export normalized candidates as JSONL; review_status remains pending_review."""
     output = Path(output_path).expanduser()
     output.parent.mkdir(parents=True, exist_ok=True)
-    with output.open("w", encoding="utf-8") as handle:
+    with output.open("x", encoding="utf-8") as handle:
         for record in batch.records:
             handle.write(json.dumps(record, ensure_ascii=False) + "\n")
     return output
