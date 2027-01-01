@@ -8,7 +8,6 @@ version = "0.1.0"
 description = "A local-first personal digital memory and AI understanding system"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "UNLICENSED" }
 authors = []
 dependencies = []
 
