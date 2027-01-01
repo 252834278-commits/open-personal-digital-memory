@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+from contextlib import closing
 from pathlib import Path
 import secrets
 import sqlite3
@@ -60,7 +61,7 @@ def create_encrypted_backup(db_path: str | Path, backup_path: str | Path, key: b
     snapshot = Path(snapshot_name)
     temp_output = None
     try:
-        with sqlite3.connect(source) as src, sqlite3.connect(snapshot) as dst:
+        with closing(sqlite3.connect(source)) as src, closing(sqlite3.connect(snapshot)) as dst:
             src.backup(dst)
         _integrity_check(snapshot)
         plaintext = snapshot.read_bytes()
