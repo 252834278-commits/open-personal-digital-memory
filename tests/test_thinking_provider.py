@@ -17,7 +17,7 @@ def test_provider_is_explicitly_injected_and_receives_evidence_messages():
         [{"memory_id": "SYN-TP-010", "title": "Career", "content": "Synthetic career detail",
           "memory_type": "confirmed_fact", "status": "confirmed", "category": "career",
           "source_type": "interview", "source_ref": "SYN-SRC-010"}],
-        "What does this evidence say?",
+        "career",
     )
     assert result["answer"] == "This answer cites [SYN-TP-010]."
     assert result["citations"][0]["memory_id"] == "SYN-TP-010"
