@@ -147,3 +147,14 @@ athena ingest --source wechat_moments --input ./my-authorized-moments.json \
 The command refuses to overwrite an existing output file. Each normalized candidate preserves the source post ID, source type, supplied timestamp, visibility metadata, repost marker where available, media references, and adapter provenance. Missing timestamps remain null. Every item is marked `pending_review`; ingestion does not write to the SQLite archive or promote candidates to confirmed memories.
 
 Do not upload source exports or candidate JSONL files to the public repository. Keep them in local, access-controlled storage.
+
+
+## Generate an evidence-linked cognitive report
+
+```bash
+athena cognitive-report --db ./data/athena.sqlite --output ./private/cognitive-report.json
+```
+
+The report builder opens the SQLite archive read-only and refuses to overwrite an existing output file. It groups confirmed facts and personal opinions into five domains, lists AI observations separately for review, preserves memory IDs and source references, and marks domains with thin evidence as insufficient. The first version assembles evidence only; it does not generate personality diagnoses or causal conclusions.
+
+Treat the generated report as private personal data. Do not commit it to GitHub.
