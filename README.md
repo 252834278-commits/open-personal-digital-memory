@@ -137,11 +137,14 @@ AI Applications (Personal Q&A / Decision Support / Reflection)
 - 用户提供的微博 JSON/JSONL/NDJSON 导入适配器。
 - 用户辅助提供的微信朋友圈 JSON/JSONL/NDJSON 导入适配器。
 - 社交导入候选导出，默认 pending_review，不直接写入正式记忆库。
+- 九维人生访谈状态引擎、覆盖度管理、单问题选择和待审核候选生成。
+- 本地访谈会话 CLI：初始化、进度、下一问题、标准输入记录回答和维度状态调整。
 - GitHub Actions 自动运行 pytest。
 
 **尚未实现：**
 - 平台登录、网页自动化采集或官方 API 连接器。
 - 对各种真实平台导出格式的全面兼容；目前采用保守字段映射。
+- 访谈 AI 自适应追问、交互式图形界面和候选记忆审核界面。
 - 完整旧版命令行兼容层及批量关系管理。
 - 个人知识图谱可视化。
 - 认知报告生成和 AI Thinking Partner。
