@@ -196,7 +196,7 @@ def record_answer(
     dimension_id: str,
     question_id: str,
     answer: str,
-    prompted: bool,
+    prompted: bool = False,
     recorded_at: str | None = None,
     event_date_start: str | None = None,
     event_date_end: str | None = None,
