@@ -257,7 +257,7 @@ def save_session(state: dict, path: str | Path, *, overwrite: bool = True) -> Pa
     _validate_state(state)
     destination = Path(path).expanduser()
     destination.parent.mkdir(parents=True, exist_ok=True)
-    payload = json.dumps(state, ensure_ascii=False, indent=2) + "\\n"
+    payload = json.dumps(state, ensure_ascii=False, indent=2) + "\n"
     if not overwrite:
         try:
             with destination.open("x", encoding="utf-8") as handle:
