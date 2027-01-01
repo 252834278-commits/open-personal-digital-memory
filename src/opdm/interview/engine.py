@@ -3,6 +3,10 @@ from __future__ import annotations
 
 from copy import deepcopy
 from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import tempfile
 from uuid import uuid4
 
 DIMENSIONS = {
@@ -245,3 +249,46 @@ def record_answer(
     if updated["dimensions"][dimension_id]["status"] == "not_covered":
         updated["dimensions"][dimension_id]["status"] = "has_clues"
     return updated, candidate
+
+
+
+def save_session(state: dict, path: str | Path, *, overwrite: bool = True) -> Path:
+    """Persist interview state atomically; initialization can refuse overwrites."""
+    _validate_state(state)
+    destination = Path(path).expanduser()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    payload = json.dumps(state, ensure_ascii=False, indent=2) + "\\n"
+    if not overwrite:
+        try:
+            with destination.open("x", encoding="utf-8") as handle:
+                handle.write(payload)
+                handle.flush()
+                os.fsync(handle.fileno())
+        except FileExistsError:
+            raise FileExistsError(f"Interview state already exists: {destination}")
+        return destination
+
+    fd, temporary_name = tempfile.mkstemp(prefix=".athena-interview-", dir=destination.parent)
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, destination)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return destination
+
+
+def load_session(path: str | Path) -> dict:
+    """Load and validate a local interview state file."""
+    source = Path(path).expanduser()
+    if not source.is_file():
+        raise FileNotFoundError(f"Interview state not found: {source}")
+    try:
+        state = json.loads(source.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Invalid interview state JSON: {exc}") from exc
+    _validate_state(state)
+    return state
