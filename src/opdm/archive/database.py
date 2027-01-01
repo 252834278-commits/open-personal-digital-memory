@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 from pathlib import Path
 import sqlite3
+from contextlib import closing
 from importlib.resources import files
 from typing import Iterator
 
@@ -10,7 +11,7 @@ def initialize_database(db_path: str | Path) -> Path:
     """Initialize a new/empty database. Refuses to alter a database with tables."""
     path = Path(db_path).expanduser()
     path.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(path) as con:
+    with closing(sqlite3.connect(path)) as con:
         existing = {
             row[0] for row in con.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
