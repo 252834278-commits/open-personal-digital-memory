@@ -1,7 +1,9 @@
 """SQLite database helpers for local OPDM archives."""
+from contextlib import contextmanager
 from pathlib import Path
 import sqlite3
 from importlib.resources import files
+from typing import Iterator
 
 
 def initialize_database(db_path: str | Path) -> Path:
@@ -22,8 +24,9 @@ def initialize_database(db_path: str | Path) -> Path:
     return path
 
 
-def connect_readonly(db_path: str | Path) -> sqlite3.Connection:
-    """Open an existing database in SQLite read-only/query-only mode."""
+@contextmanager
+def connect_readonly(db_path: str | Path) -> Iterator[sqlite3.Connection]:
+    """Yield an existing database in SQLite read-only/query-only mode and always close it."""
     path = Path(db_path).expanduser().resolve()
     if not path.is_file():
         raise FileNotFoundError(f"Database not found: {path}")
@@ -31,4 +34,7 @@ def connect_readonly(db_path: str | Path) -> sqlite3.Connection:
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA query_only = ON")
     con.execute("PRAGMA foreign_keys = ON")
-    return con
+    try:
+        yield con
+    finally:
+        con.close()
