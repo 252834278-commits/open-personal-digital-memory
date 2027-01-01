@@ -226,7 +226,7 @@ def main(argv: list[str] | None = None) -> int:
             report = build_report_from_database(args.db, min_evidence=args.min_evidence)
             with open(output, "x", encoding="utf-8") as handle:
                 json.dump(report, handle, ensure_ascii=False, indent=2)
-                handle.write("\\n")
+                handle.write("\n")
             print(json.dumps({"report_id": report["report_id"], "output": output,
                               "models": len(report["models"])}, ensure_ascii=False))
         elif args.command == "interview":
