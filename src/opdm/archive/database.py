@@ -1,4 +1,4 @@
-"""SQLite database helpers for local OPDM archives."""
+"""SQLite database helpers for local ATHENA archives."""
 from contextlib import contextmanager
 from pathlib import Path
 import sqlite3
