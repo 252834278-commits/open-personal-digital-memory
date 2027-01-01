@@ -2,7 +2,7 @@
 
 ## Goal
 
-Establish a privacy-safe, maintainable public foundation for Open Personal Digital Memory (OPDM), so contributors can understand the architecture and begin development without exposing any real user's personal information.
+Establish a privacy-safe, maintainable public foundation for ATHENA Personal Intelligence (ATHENA), so contributors can understand the architecture and begin development without exposing any real user's personal information.
 
 ## Scope of this slice
 
