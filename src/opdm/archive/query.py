@@ -1,4 +1,4 @@
-"""Read-only query functions for an OPDM archive."""
+"""Read-only query functions for an ATHENA archive."""
 from pathlib import Path
 from .database import connect_readonly
 
