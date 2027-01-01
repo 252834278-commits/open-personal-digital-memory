@@ -1,3 +1,3 @@
-"""Open Personal Digital Memory package."""
+"""ATHENA Personal Intelligence package."""
 
 __version__ = "0.1.0"
