@@ -14,6 +14,7 @@ from opdm.archive.relations import (
     add_person, add_event, link_person, link_event, list_people, list_events
 )
 from opdm.ingestion.common import ingest_file, export_candidates
+from opdm.interview.engine import (new_session, get_progress, select_next_question, record_answer, update_dimension, load_session, save_session, STATUSES)
 
 
 def _key_from_environment() -> bytes:
@@ -113,6 +114,34 @@ def _parser() -> argparse.ArgumentParser:
     ingest.add_argument("--output", required=True)
     ingest.add_argument("--confirm-authorized-source", action="store_true")
 
+    interview = sub.add_parser("interview", help="Manage a local nine-dimension interview session")
+    interview_sub = interview.add_subparsers(dest="interview_command", required=True)
+
+    interview_init = interview_sub.add_parser("init", help="Create a new local interview state file")
+    interview_init.add_argument("--state", required=True)
+    interview_init.add_argument("--session-id")
+    interview_init.add_argument("--max-questions", type=int, default=10)
+
+    interview_progress = interview_sub.add_parser("progress", help="Show interview coverage")
+    interview_progress.add_argument("--state", required=True)
+
+    interview_next = interview_sub.add_parser("next", help="Select one next interview question")
+    interview_next.add_argument("--state", required=True)
+
+    interview_answer = interview_sub.add_parser("answer", help="Record answer from standard input")
+    interview_answer.add_argument("--state", required=True)
+    interview_answer.add_argument("--dimension", required=True)
+    interview_answer.add_argument("--question-id", required=True)
+    interview_answer.add_argument("--prompted", action="store_true")
+    interview_answer.add_argument("--event-date-start")
+    interview_answer.add_argument("--event-date-end")
+
+    interview_status = interview_sub.add_parser("set-status", help="Update a dimension review status")
+    interview_status.add_argument("--state", required=True)
+    interview_status.add_argument("--dimension", required=True)
+    interview_status.add_argument("--status", choices=sorted(STATUSES), required=True)
+    interview_status.add_argument("--reason")
+
     backup = sub.add_parser("backup", help="Create an encrypted SQLite snapshot")
     backup.add_argument("--db", required=True)
     backup.add_argument("--output", required=True)
@@ -184,6 +213,31 @@ def main(argv: list[str] | None = None) -> int:
                 "review_status": "pending_review",
                 "output": output
             }, ensure_ascii=False, indent=2))
+        elif args.command == "interview":
+            if args.interview_command == "init":
+                state = new_session(session_id=args.session_id, max_questions=args.max_questions)
+                save_session(state, args.state, overwrite=False)
+                print(json.dumps({"session_id": state["session_id"], "state": os.path.expanduser(args.state)}, ensure_ascii=False))
+            elif args.interview_command == "progress":
+                print(json.dumps(get_progress(load_session(args.state)), ensure_ascii=False, indent=2))
+            elif args.interview_command == "next":
+                question = select_next_question(load_session(args.state))
+                print(json.dumps(question, ensure_ascii=False, indent=2))
+            elif args.interview_command == "answer":
+                answer = sys.stdin.read()
+                state = load_session(args.state)
+                updated, candidate = record_answer(
+                    state, dimension_id=args.dimension, question_id=args.question_id,
+                    answer=answer, prompted=args.prompted,
+                    event_date_start=args.event_date_start, event_date_end=args.event_date_end
+                )
+                save_session(updated, args.state, overwrite=True)
+                print(json.dumps(candidate, ensure_ascii=False, indent=2))
+            elif args.interview_command == "set-status":
+                state = load_session(args.state)
+                updated = update_dimension(state, args.dimension, args.status, reason=args.reason)
+                save_session(updated, args.state, overwrite=True)
+                print(json.dumps(get_progress(updated), ensure_ascii=False, indent=2))
         elif args.command == "backup":
             print(json.dumps(create_encrypted_backup(args.db, args.output, _key_from_environment()), ensure_ascii=False, indent=2))
         elif args.command == "restore":
