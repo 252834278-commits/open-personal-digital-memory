@@ -14,7 +14,8 @@ from opdm.archive.relations import (
     add_person, add_event, link_person, link_event, list_people, list_events
 )
 from opdm.ingestion.common import ingest_file, export_candidates
-from opdm.cognitive.report import build_report_from_database\nfrom opdm.interview.engine import (new_session, get_progress, select_next_question, record_answer, update_dimension, load_session, save_session, STATUSES)
+from opdm.cognitive.report import build_report_from_database
+from opdm.interview.engine import (new_session, get_progress, select_next_question, record_answer, update_dimension, load_session, save_session, STATUSES)
 
 
 def _key_from_environment() -> bytes:
