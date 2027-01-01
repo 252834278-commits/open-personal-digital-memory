@@ -1,2 +1,143 @@
-# open-personal-digital-memory
-人生访谈、微博、微信采集、个人认知报告、AI Thinking Partner
+# Open Personal Digital Memory (OPDM)
+
+**An open-source, local-first platform for personal life archives, authorized digital-trace ingestion, evidence-based self-understanding, and AI-assisted reflection.**
+
+[简体中文](#中文) · [English](#english)
+
+> **Project status: Early-stage project.** This repository currently contains the project overview and roadmap. A capability is implemented only when working source code and tests are present.
+
+## 中文
+
+### 项目简介
+
+Open Personal Digital Memory（OPDM）帮助个人建立长期、可追溯、可修正的数字人生档案，并在用户授权和审核的基础上，利用 AI 辅助理解人生经历、行为模式、思维方式、价值观与长期目标。
+
+**核心理念：记录人生、理解自己、辅助决策。**
+
+项目采用 Local-first（本地优先）原则。个人数据默认由用户保存在本地。公开代码仓库只包含通用代码、文档和合成测试数据，不包含真实用户的访谈、社交媒体导出、SQLite 数据库、备份、凭据或个人档案。
+
+### 产品模块
+
+#### 1. Personal Digital Archive — 个人数字档案
+- 九大人生维度：个人基本信息、工作与事业、家庭与关系、性格特点、思维方式、生活方式、价值观、人生经历、未来规划。
+- 人物、事件、时间线、来源追踪、记忆去重和冲突治理。
+- JSON、JSONL、SQLite 等可迁移格式及本地备份恢复。
+
+#### 2. Life Interview Engine — 人生深度访谈
+- 半结构化访谈、动态问题选择和进度管理。
+- 识别信息缺口、反例和矛盾。
+- 保留原始表达、上下文、时间和来源。
+- 生成待审核的增量记忆候选。
+
+#### 3. Digital Trace Ingestion — 数字痕迹导入
+
+采用可插拔的数据源适配器和统一导入流水线，提供标准化、去重、来源追踪、质量报告和人工审核。
+
+**Weibo Adapter — 微博适配器（规划中）**
+- 导入用户有权访问和处理的微博历史数据。
+- 解析微博 ID、正文、发布时间、原创/转发关系及媒体引用。
+- 分析话题、兴趣、表达主题和长期变化。
+- 优先使用官方支持的接口或用户合法导出的数据文件。
+
+**WeChat Moments Adapter — 微信朋友圈适配器（规划中）**
+- 支持用户通过平台允许的方式取得并有权处理的个人资料。
+- 导入正文、发布时间、可用媒体引用和用户提供的可见范围信息。
+- 进行人物、事件、生活主题提取和质量检查。
+- 若没有受支持的合法导出方式，采用用户辅助导入；不尝试规避平台限制。
+
+**安全边界：** 不绕过登录、验证码、访问控制、隐私设置或速率限制；不读取用户无权访问的他人私密内容；不收集账号密码、Cookie 或访问令牌。
+
+#### 4. Knowledge Graph — 个人知识图谱
+- 关联人物、记忆、事件、地点、时间和来源。
+- 建立人生时间线及可追溯关系。
+- 因果关系必须有证据，不从时间先后直接推断。
+
+#### 5. Personal Cognitive Report — 个人认知报告
+- 人生经历、性格与行为、思维与决策、价值观与动机、目标与发展五大模型。
+- 重要判断包含证据、时间范围、反例、替代解释和不确定性。
+- 报告是可修正的分析成果，不是新的事实来源。
+
+#### 6. AI Thinking Partner — AI 个人思考伙伴
+- 个人背景问答、职业发展讨论、决策辅助、历史决策复盘和长期目标检查。
+- 明确区分用户陈述与 AI 推断，最终决定权属于用户。
+
+### 信息分类与治理
+
+| 类型 | 定义 |
+|---|---|
+| `confirmed_fact` | 用户明确陈述或确认的事实 |
+| `personal_opinion` | 用户表达的观点、评价或感受 |
+| `ai_observation` | AI 根据多条材料提出的观察假设 |
+| `needs_confirmation` | 尚未核实、存在歧义或冲突的信息 |
+
+新提取内容默认进入待审核状态。AI 观察不得自动升级为事实。保留原始表达和来源上下文；未知日期不推算；冲突不静默覆盖；修正保留历史和变更原因。
+
+### 目标架构
+
+```text
+Sources (Interviews / Weibo / WeChat Moments / Documents)
+        |
+Ingestion (Adapters / Parsers / Validators / Deduplication)
+        |
+Memory Core (SQLite / Records / People / Events / Sources)
+        |
+Knowledge & Cognitive Layer (Timeline / Graph / Evidence / Reports)
+        |
+AI Applications (Personal Q&A / Decision Support / Reflection)
+```
+
+### 技术方向
+
+| 层级 | 初始方向 |
+|---|---|
+| 语言 | Python |
+| 数据库 | SQLite |
+| 数据交换 | JSON / JSONL |
+| 验证 | Pydantic |
+| 检索 | SQLite FTS5，之后按需扩展语义检索 |
+| AI 集成 | 可插拔模型提供商接口 |
+| 图谱 | 先采用关系模型，必要时扩展 |
+| 部署 | 本地优先 |
+
+以上是设计方向，不代表所有组件已经实现。
+
+### 隐私与安全
+
+- 公开仓库只包含通用代码、文档和合成数据。
+- 严禁提交真实个人访谈、社交媒体导出、数据库、备份、含个人信息的报告或任何凭据。
+- 原始社交媒体资料默认保留在本地。
+- 使用最小权限和明确授权。
+- 不绕过平台隐私或访问控制。
+- 对日志、问题报告、截图和测试数据进行脱敏。
+- 加密备份，恢复密钥与备份文件分开保存。
+- 启用外部模型或 API 前，明确说明会发送的数据。
+- 公开发布前检查文件内容和 Git 历史。
+
+### 开发路线
+
+- **Phase 0 — 项目治理：** 隐私规范、威胁模型、贡献指南、合成测试数据。
+- **Phase 1 — 记忆基础：** SQLite Schema、记忆/来源模型、导入查询、审计、备份恢复。
+- **Phase 2 — 访谈引擎：** 九维访谈、进度管理、候选记忆和人工审核。
+- **Phase 3 — 数字痕迹导入：** 适配器框架、微博合法数据导入、微信用户辅助导入、质量检查。
+- **Phase 4 — 知识图谱：** 人物、事件、时间线和跨来源关联。
+- **Phase 5 — 认知报告：** 证据链接、反例、不确定性和版本管理。
+- **Phase 6 — AI 思考伙伴：** 上下文检索、问答、决策辅助和复盘。
+- **Phase 7 — 用户体验：** 本地界面、导入向导、加密备份和设备迁移。
+
+### 当前实现状态
+
+本仓库目前是项目入口和架构说明。路线图描述的是计划工作，不代表功能已实现。未来只有在源代码和测试可核验后，才会标记为已实现。
+
+### License
+
+尚未选择许可证。在添加许可证文件之前，本 README 不授予复制、修改或再分发权限。接受外部贡献前，维护者应先确定许可证。
+
+## English
+
+Open Personal Digital Memory (OPDM) is an open-source, local-first platform for preserving personal life history, importing user-authorized digital traces, building evidence-linked cognitive reports, and supporting AI-assisted reflection and decision-making.
+
+**Core modules:** Personal Digital Archive; Life Interview Engine; authorized Weibo data importer; user-assisted WeChat Moments importer; Knowledge Graph; Personal Cognitive Report; AI Thinking Partner.
+
+**Principles:** local-first ownership of personal data; explicit authorization for every data source; evidence and provenance for material conclusions; human review before important memory changes; clear separation of facts, opinions, AI observations and unknowns; no bypassing of platform access controls or privacy settings; public repository contains generic code and synthetic data only.
+
+**Project status:** This repository currently contains the initial project overview and architecture plan. Planned capabilities must not be represented as implemented features without working source code and tests.
