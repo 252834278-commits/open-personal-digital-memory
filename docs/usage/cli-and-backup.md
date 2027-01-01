@@ -120,3 +120,30 @@ The restore command refuses to overwrite an existing destination, authenticates/
 - The key is supplied by the operator; ATHENA does not store or derive it.
 - The current implementation reads the SQLite snapshot and encrypted payload into memory. Very large archives may require a future streaming format.
 - Keep at least one encrypted backup separate from the working device and keep the key separately.
+
+
+## Import authorized social exports
+
+The ingestion command reads a user-provided export file only. It does not log in to a social platform, access a device, or crawl web pages. The user must explicitly confirm that they are authorized to process the supplied file.
+
+Supported input containers are JSON, JSONL, and NDJSON. The JSON adapter currently expects an array under `posts`, `moments`, `records`, or `items`, or a top-level array. Field mappings are intentionally conservative and documented in the adapter code; platform export variants may need a reviewed mapping.
+
+Example for a synthetic or user-authorized Weibo export:
+
+```bash
+athena ingest --source weibo --input ./my-authorized-export.json \
+  --output ./review/weibo-candidates.jsonl \
+  --confirm-authorized-source
+```
+
+Example for a user-authorized WeChat Moments export:
+
+```bash
+athena ingest --source wechat_moments --input ./my-authorized-moments.json \
+  --output ./review/moments-candidates.jsonl \
+  --confirm-authorized-source
+```
+
+The command refuses to overwrite an existing output file. Each normalized candidate preserves the source post ID, source type, supplied timestamp, visibility metadata, repost marker where available, media references, and adapter provenance. Missing timestamps remain null. Every item is marked `pending_review`; ingestion does not write to the SQLite archive or promote candidates to confirmed memories.
+
+Do not upload source exports or candidate JSONL files to the public repository. Keep them in local, access-controlled storage.
