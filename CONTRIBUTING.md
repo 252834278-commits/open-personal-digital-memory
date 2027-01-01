@@ -1,4 +1,4 @@
-# Contributing to OPDM
+# Contributing to ATHENA
 
 Thank you for your interest in contributing.
 
