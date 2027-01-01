@@ -11,6 +11,9 @@ requires-python = ">=3.11"
 authors = []
 dependencies = []
 
+[project.scripts]
+athena = "opdm.cli:main"
+
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "cryptography>=42"]
 security = ["cryptography>=42"]
