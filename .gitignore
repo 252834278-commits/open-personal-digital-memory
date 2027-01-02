@@ -50,3 +50,7 @@ attachments/
 private/
 *.session.json
 *interview-session*.json
+
+# Local AI chat sessions may contain personal questions and answers
+*.chat.json
+*thinking-session*.json
