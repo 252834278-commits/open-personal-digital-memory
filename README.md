@@ -136,7 +136,7 @@ AI Applications (Personal Q&A / Decision Support / Reflection)
 - AES-256-GCM 加密 SQLite 快照与安全恢复（需要独立保管 32 字节密钥）。
 - 用户提供的微博 JSON/JSONL/NDJSON 文件导入适配器。
 - 用户辅助提供的微信朋友圈 JSON/JSONL/NDJSON 文件导入适配器。
-- 社交导入候选导出，默认 pending_review，不直接写入正式记忆库。
+- 社交导入候选预览；经用户二次明确提交后，以 `needs_confirmation` / `pending_review` 状态追加到记忆库，并按来源项目 ID 去重。
 - 九维人生访谈状态引擎、本地会话保存、覆盖度管理和待审核候选生成。
 - 五大个人认知模型的证据汇集、来源追溯、AI 观察隔离和证据不足提示。
 - 只读认知报告 CLI，输出本地 JSON 文件。
