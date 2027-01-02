@@ -46,7 +46,7 @@ def test_provider_posts_chat_completion_and_returns_text(monkeypatch):
         captured["timeout"] = timeout
         return FakeResponse()
 
-    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    monkeypatch.setattr("opdm.thinking_partner.openai_compatible.urlopen", fake_urlopen)
     provider = OpenAICompatibleProvider(
         base_url="https://api.example.test/v1/",
         model="synthetic-model",
@@ -78,7 +78,7 @@ def test_provider_rejects_malformed_provider_response(monkeypatch):
         def read(self):
             return b'{"choices": []}'
 
-    monkeypatch.setattr("urllib.request.urlopen", lambda request, timeout: BadResponse())
+    monkeypatch.setattr("opdm.thinking_partner.openai_compatible.urlopen", lambda request, timeout: BadResponse())
     provider = OpenAICompatibleProvider(
         base_url="http://127.0.0.1:1234/v1",
         model="synthetic-model",
