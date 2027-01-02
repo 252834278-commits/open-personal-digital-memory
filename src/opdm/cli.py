@@ -7,6 +7,7 @@ import os
 import sys
 
 from opdm.archive.compat import inspect_archive
+from opdm.archive.integration import copy_compatible_archive
 from opdm.archive.backup import create_encrypted_backup, restore_encrypted_backup
 from opdm.archive.database import initialize_database, get_schema_version, migrate_database
 from opdm.archive.importer import import_jsonl
@@ -41,6 +42,10 @@ def _key_from_environment() -> bytes:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="athena", description="Local-first personal memory archive")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    copy_archive = sub.add_parser("copy-archive", help="Create a verified migrated copy of a compatible PDM archive; source remains untouched")
+    copy_archive.add_argument("--source", required=True)
+    copy_archive.add_argument("--output", required=True)
 
     inspect = sub.add_parser("inspect-archive", help="Inspect an existing archive read-only; no migration or import")
     inspect.add_argument("--db", required=True)
@@ -231,6 +236,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
     try:
+        if args.command == "copy-archive":
+            result = copy_compatible_archive(args.source, args.output)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0
         if args.command == "inspect-archive":
             report = inspect_archive(args.db)
             rendered = json.dumps(report, ensure_ascii=False, indent=2)
