@@ -10,6 +10,7 @@ from opdm.archive.backup import create_encrypted_backup, restore_encrypted_backu
 from opdm.archive.database import initialize_database, get_schema_version, migrate_database
 from opdm.archive.importer import import_jsonl
 from opdm.archive.query import get_memory, get_stats, get_timeline, search_memories
+from opdm.archive.review import list_review_queue, review_memory
 from opdm.archive.relations import (
     add_person, add_event, link_person, link_event, list_people, list_events
 )
@@ -50,6 +51,19 @@ def _parser() -> argparse.ArgumentParser:
 
     schema = sub.add_parser("schema-version", help="Show current database schema version")
     schema.add_argument("--db", required=True)
+
+    review = sub.add_parser("review", help="Review pending memory candidates")
+    review_sub = review.add_subparsers(dest="review_command", required=True)
+    review_list = review_sub.add_parser("list", help="List pending review candidates")
+    review_list.add_argument("--db", required=True)
+    review_list.add_argument("--limit", type=int, default=200)
+    review_decide = review_sub.add_parser("decide", help="Confirm, reject or request clarification")
+    review_decide.add_argument("--db", required=True)
+    review_decide.add_argument("--memory-id", required=True)
+    review_decide.add_argument("--decision", choices=["confirm", "reject", "clarify"], required=True)
+    review_decide.add_argument("--expected-status", choices=["pending_review", "needs_clarification"], required=True)
+    review_decide.add_argument("--memory-type", choices=["confirmed_fact", "personal_opinion"])
+    review_decide.add_argument("--reason")
 
     stats = sub.add_parser("stats", help="Show memory statistics")
     stats.add_argument("--db", required=True)
@@ -209,6 +223,15 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(migrate_database(args.db), ensure_ascii=False, indent=2))
         elif args.command == "schema-version":
             print(json.dumps({"schema_version": get_schema_version(args.db)}, ensure_ascii=False))
+        elif args.command == "review" and args.review_command == "list":
+            print(json.dumps(list_review_queue(args.db, limit=args.limit), ensure_ascii=False, indent=2))
+        elif args.command == "review" and args.review_command == "decide":
+            result = review_memory(
+                args.db, args.memory_id, decision=args.decision,
+                expected_status=args.expected_status, memory_type=args.memory_type,
+                reason=args.reason
+            )
+            print(json.dumps(result, ensure_ascii=False, indent=2))
         elif args.command == "stats":
             print(json.dumps(get_stats(args.db), ensure_ascii=False, indent=2))
         elif args.command == "search":
