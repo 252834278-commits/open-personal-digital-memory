@@ -135,7 +135,13 @@ def build_context_pack(
     }
 
 
-def build_messages(records: list[dict], question: str, *, max_chars: int = 6000, conversation_history: list[dict[str, str]] | None = None) -> list[dict[str, str]]:
+def build_messages(
+    records: list[dict],
+    question: str,
+    *,
+    max_chars: int = 6000,
+    conversation_history: list[dict[str, str]] | None = None,
+) -> list[dict[str, str]]:
     """Build provider-neutral messages; this function performs no network request."""
     pack = build_context_pack(records, question, max_chars=max_chars)
     system = (
@@ -151,10 +157,14 @@ def build_messages(records: list[dict], question: str, *, max_chars: int = 6000,
         f"Evidence status: {pack['evidence_status']}\n"
         f"Usage rules:\n- " + "\n- ".join(pack["usage_rules"])
     )
-    return [
-        {"role": "system", "content": system},
-        {"role": "user", "content": user_content},
-    ]
+    history = conversation_history or []
+    if any(
+        item.get("role") not in {"user", "assistant"}
+        or not isinstance(item.get("content"), str)
+        for item in history
+    ):
+        raise ValueError("conversation_history must contain user/assistant text messages only")
+    return [{"role": "system", "content": system}, *history, {"role": "user", "content": user_content}]
 
 
 def build_context_from_database(db_path: str, query: str, *, limit: int = 12, max_chars: int = 6000) -> dict:
