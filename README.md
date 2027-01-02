@@ -128,7 +128,7 @@ AI Applications (Personal Q&A / Decision Support / Reflection)
 
 安装和运行说明见 [`docs/usage/getting-started.md`](docs/usage/getting-started.md)。本地浏览器界面说明见 [`docs/usage/local-browser-ui.md`](docs/usage/local-browser-ui.md)。
 
-记忆审核规则见 [`docs/archive/memory-review-workbench.md`](docs/archive/memory-review-workbench.md)。
+记忆审核、追加式修订和潜在冲突候选规则见 [`docs/archive/memory-review-workbench.md`](docs/archive/memory-review-workbench.md)。
 
 ### 当前实现状态
 
@@ -147,6 +147,8 @@ AI Applications (Personal Q&A / Decision Support / Reflection)
 - 五大个人认知模型的证据汇集、来源追溯、AI 观察隔离和证据不足提示。
 - 只读认知报告 CLI，输出本地 JSON 文件。
 - 可审计的记忆审核工作台：显式区分事实/观点、拒绝 AI 观察直接确认为事实、状态并发检查及变更日志。
+- 追加式记忆修订：保留旧版本，生成关联的新待审核版本，并记录双向变更日志。
+- 保守的潜在冲突候选：筛选同类别、已知事件时间重叠的记录供人工比较，不自动判定矛盾。
 - 本地证据检索与上下文包生成，只使用已确认且当前有效的事实和本人观点。
 - 可显式注入的 ThinkingProvider 接口，以及显式授权的 OpenAI-compatible HTTP provider。
 - 本地多轮聊天会话存储、有限历史窗口和模型引用 ID 校验。
