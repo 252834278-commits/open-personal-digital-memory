@@ -101,3 +101,63 @@ def test_web_import_preview_requires_authorization(tmp_path: Path):
         server.shutdown()
         server.server_close()
         thread.join(timeout=2)
+
+
+def test_web_import_commit_requires_second_explicit_confirmation_and_is_idempotent(tmp_path: Path):
+    server, thread = start_server(tmp_path)
+    try:
+        base = f"http://127.0.0.1:{server.server_port}"
+        payload = {
+            "source_type": "weibo",
+            "filename": "synthetic.json",
+            "content": json.dumps({"posts": [{
+                "id": "SYN-WEB-COMMIT-001",
+                "text": "Synthetic post approved for pending-review import",
+                "created_at": "2024-01-01"
+            }]}),
+            "authorization_confirmed": True,
+            "confirm_import_commit": True,
+        }
+        with post_json(base, "/api/ingest-commit", payload) as response:
+            first = json.loads(response.read())
+        assert first["imported_count"] == 1
+        assert first["review_status"] == "pending_review"
+
+        with post_json(base, "/api/ingest-commit", payload) as response:
+            second = json.loads(response.read())
+        assert second["imported_count"] == 0
+        assert second["duplicate_count"] == 1
+
+        from opdm.archive.database import connect_readonly
+        with connect_readonly(tmp_path / "features.sqlite") as con:
+            row = con.execute(
+                "SELECT memory_type,status,source_ref FROM memory_records WHERE source_ref='SYN-WEB-COMMIT-001'"
+            ).fetchone()
+        assert tuple(row) == ("needs_confirmation", "pending_review", "SYN-WEB-COMMIT-001")
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+
+def test_web_import_commit_requires_explicit_commit_flag(tmp_path: Path):
+    server, thread = start_server(tmp_path)
+    try:
+        base = f"http://127.0.0.1:{server.server_port}"
+        payload = {
+            "source_type": "weibo",
+            "filename": "synthetic.json",
+            "content": json.dumps({"posts": [{"id": "SYN-WEB-COMMIT-002", "text": "Synthetic"}]}),
+            "authorization_confirmed": True,
+            "confirm_import_commit": False,
+        }
+        try:
+            post_json(base, "/api/ingest-commit", payload)
+        except HTTPError as exc:
+            assert exc.code == 403
+        else:
+            raise AssertionError("Expected explicit commit confirmation")
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
