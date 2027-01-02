@@ -166,7 +166,7 @@ def _parser() -> argparse.ArgumentParser:
     web = sub.add_parser("serve", help="Start the loopback-only local browser interface")
     web.add_argument("--db", required=True)
     web.add_argument("--session", default="~/.athena/athena.chat.json")
-    web.add_argument("--host", default="127.0.0.1", choices=["127.0.0.1", "localhost", "::1"])
+    web.add_argument("--host", default="127.0.0.1", choices=["127.0.0.1", "localhost"])
     web.add_argument("--port", type=int, default=8765)
 
     chat = sub.add_parser("chat", help="Use an explicitly configured model with local approved memory context")
