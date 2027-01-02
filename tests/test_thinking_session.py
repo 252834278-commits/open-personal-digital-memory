@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from opdm.thinking_partner.session import create_session, load_session, append_turn
+from opdm.thinking_partner.session import create_session, load_session, append_turn, history_for_prompt
 
 
 def test_session_persists_multiple_turns_atomically(tmp_path: Path):
