@@ -35,3 +35,19 @@ def test_provider_result_is_rejected_if_empty():
         assert "empty" in str(exc)
     else:
         raise AssertionError("Expected empty provider response to fail")
+
+
+def test_provider_marks_unsupported_memory_citations():
+    class UnsupportedCitationProvider:
+        def complete(self, messages):
+            return "Unsupported claim [SYN-MEM-NOT-IN-CONTEXT]."
+
+    result = ask_with_provider(
+        UnsupportedCitationProvider(),
+        [{"memory_id": "SYN-MEM-011", "title": "Career", "content": "Synthetic career",
+          "memory_type": "confirmed_fact", "status": "confirmed", "category": "career",
+          "source_type": "interview", "source_ref": "SYN-SRC-011"}],
+        "career",
+    )
+    assert result["citation_validation_passed"] is False
+    assert result["unsupported_citations"] == ["SYN-MEM-NOT-IN-CONTEXT"]
