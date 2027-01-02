@@ -20,6 +20,7 @@ from opdm.thinking_partner.provider import ask_with_provider
 from opdm.thinking_partner.openai_compatible import OpenAICompatibleProvider
 from opdm.thinking_partner.session import create_session, load_session as load_chat_session, save_session as save_chat_session, append_turn, history_for_prompt
 from opdm.webapp import serve as serve_webapp
+from opdm.doctor import run_diagnostics
 from opdm.interview.engine import (new_session, get_progress, select_next_question, record_answer, update_dimension, load_session, save_session, STATUSES)
 
 
@@ -37,6 +38,9 @@ def _key_from_environment() -> bytes:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="athena", description="Local-first personal memory archive")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    doctor = sub.add_parser("doctor", help="Run read-only environment and database diagnostics")
+    doctor.add_argument("--db")
 
     init = sub.add_parser("init", help="Initialize a new empty database")
     init.add_argument("--db", required=True)
@@ -195,6 +199,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
     try:
+        if args.command == "doctor":
+            result = run_diagnostics(args.db)
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 0 if result["status"] == "ok" else 1
         if args.command == "init":
             print(json.dumps({"database": str(initialize_database(args.db))}, ensure_ascii=False))
         elif args.command == "migrate":
