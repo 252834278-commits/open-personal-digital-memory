@@ -157,6 +157,8 @@ def create_server(
             return value
 
         def do_GET(self):
+            if not self._is_local_request():
+                return self._send(403, {"error": "Host or Origin is not a permitted local origin"})
             parsed = urlparse(self.path)
             if parsed.path == "/":
                 return self._send(200, _HTML, "text/html; charset=utf-8")
@@ -191,6 +193,8 @@ def create_server(
             return self._send(404, {"error": "Not found"})
 
         def do_POST(self):
+            if not self._is_local_request():
+                return self._send(403, {"error": "Host or Origin is not a permitted local origin"})
             parsed = urlparse(self.path)
             try:
                 if parsed.path == "/api/interview/answer":
