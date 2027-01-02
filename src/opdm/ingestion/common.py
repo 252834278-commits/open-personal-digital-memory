@@ -68,3 +68,64 @@ def export_candidates(batch: IngestionBatch, output_path: str | Path) -> Path:
         for record in batch.records:
             handle.write(json.dumps(record, ensure_ascii=False) + "\n")
     return output
+
+
+def commit_candidates_to_archive(db_path: str | Path, batch: IngestionBatch) -> dict:
+    """Append imported social items as pending-review memories; never auto-confirm."""
+    from datetime import datetime, timezone
+    import hashlib
+    import sqlite3
+    from opdm.archive.database import connect_readonly
+    from opdm.archive.importer import import_records
+
+    source_name = "Weibo" if batch.source_type == "weibo" else "WeChat Moments"
+    candidates = []
+    duplicate_count = 0
+    for item in batch.records:
+        source_identity = f"{batch.source_type}:{item['source_post_id']}"
+        digest = hashlib.sha256(source_identity.encode("utf-8")).hexdigest()[:20]
+        source_id = f"SRC-SOCIAL-{digest}"
+        with connect_readonly(db_path) as con:
+            exists = con.execute(
+                "SELECT 1 FROM memory_records WHERE source_ref=? LIMIT 1", (source_id,)
+            ).fetchone()
+        if exists:
+            duplicate_count += 1
+            continue
+        provenance = {
+            "source_post_id": item["source_post_id"],
+            "created_at": item.get("created_at"),
+            "visibility": item.get("visibility"),
+            "is_repost": item.get("is_repost"),
+            "original_author": item.get("original_author"),
+            "media": item.get("media", []),
+            "adapter_provenance": item.get("provenance"),
+        }
+        candidates.append({
+            "memory_id": f"SOC-{batch.source_type.upper()}-{digest}",
+            "source_id": source_id,
+            "source_name": source_name,
+            "source_notes": "Imported from a user-authorized local export; original platform item ID is preserved in source_context.",
+            "collection_method": "user_authorized_file_import",
+            "processing_location": "local",
+            "category": "digital_trace",
+            "title": f"{source_name} item {item['source_post_id']}",
+            "content": item["content"],
+            "memory_type": "needs_confirmation",
+            "source_type": batch.source_type,
+            "source_context": json.dumps(provenance, ensure_ascii=False),
+            "recorded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "status": "pending_review",
+            "privacy_level": "private",
+        })
+    if candidates:
+        result = import_records(db_path, candidates, commit=True)
+        imported_count = result.imported_records
+    else:
+        imported_count = 0
+    return {
+        "imported_count": imported_count,
+        "duplicate_count": duplicate_count,
+        "review_status": "pending_review",
+        "auto_confirmed": 0,
+    }
