@@ -126,7 +126,7 @@ AI Applications (Personal Q&A / Decision Support / Reflection)
 
 ### 快速开始
 
-安装和运行说明见 [`docs/usage/getting-started.md`](docs/usage/getting-started.md)。本地浏览器界面说明见 [`docs/usage/local-browser-ui.md`](docs/usage/local-browser-ui.md)。
+安装和运行说明见 [`docs/usage/getting-started.md`](docs/usage/getting-started.md)。现有 v0.7 数据库复用前，请先执行只读检查，参见 [`docs/architecture/archive-compatibility.md`](docs/architecture/archive-compatibility.md)。本地浏览器界面说明见 [`docs/usage/local-browser-ui.md`](docs/usage/local-browser-ui.md)。
 
 记忆审核、追加式修订和潜在冲突候选规则见 [`docs/archive/memory-review-workbench.md`](docs/archive/memory-review-workbench.md)。
 
@@ -153,12 +153,12 @@ AI Applications (Personal Q&A / Decision Support / Reflection)
 - 可显式注入的 ThinkingProvider 接口，以及显式授权的 OpenAI-compatible HTTP provider。
 - 本地多轮聊天会话存储、有限历史窗口和模型引用 ID 校验。
 - 回环地址绑定的本地浏览器界面：档案统计、只读搜索、九维访谈、社交资料导入预览/显式入库、待审核记忆队列及确认/拒绝/澄清、认知报告查看和显式授权的 AI 对话。
+- 只读现有档案兼容性检查：识别核心表、字段、记录数量、Schema 版本和 SQLite 完整性，不修改原数据库。
 - GitHub Actions 自动运行 pytest。
 
 **尚未实现：**
-- 基于 OpenAI-compatible Chat Completions 的显式 opt-in 多轮 CLI 对话；远程端点要求 HTTPS，密钥通过环境变量读取。
-- 基础引用 ID 校验（检测模型引用了检索上下文之外的 memory ID；不等同于语义支持验证）。
 - 语义检索、向量索引和混合排序；当前检索为关键词重叠。
+- 自动转换所有历史 v0.7 数据库结构；当前新增的是只读兼容性检查，实际字段映射与导入仍需单独审核。
 - 完整桌面应用、首次启动向导、正式记忆审核/入库界面、导入候选确认流程和报告可视化。
 - 访谈 AI 自适应追问、候选记忆审核界面。
 - 平台登录、网页自动化采集或官方 API 连接器。
