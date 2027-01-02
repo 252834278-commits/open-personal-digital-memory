@@ -6,6 +6,11 @@ import json
 import os
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
+import tempfile
+
+from opdm.cognitive.report import build_report_from_database
+from opdm.ingestion.common import ingest_file
+from opdm.interview.engine import (new_session as new_interview_session, get_progress, select_next_question, record_answer, update_dimension, load_session as load_interview_session, save_session as save_interview_session, STATUSES)
 
 from opdm.archive.query import get_stats, search_memories
 from opdm.thinking_partner.context import load_approved_records
@@ -65,7 +70,7 @@ def create_server(
     port: int = 8765,
     provider_factory=None,
 ) -> ThreadingHTTPServer:
-    if host not in {"127.0.0.1", "localhost", "::1"}:
+    if host not in {"127.0.0.1", "localhost"}:
         raise ValueError("ATHENA local web UI must bind to a loopback host only")
     bind_host = "127.0.0.1" if host == "localhost" else host
     if not Path(db_path).expanduser().is_file():
