@@ -181,3 +181,18 @@ def build_context_from_database(db_path: str, query: str, *, limit: int = 12, ma
         ).fetchall()
         records = [dict(row) for row in rows]
     return build_context_pack(records, query, limit=limit, max_chars=max_chars)
+
+
+def load_approved_records(db_path: str) -> list[dict]:
+    """Load only approved/current personal records through a read-only connection."""
+    from opdm.archive.database import connect_readonly
+
+    with connect_readonly(db_path) as con:
+        rows = con.execute(
+            """SELECT memory_id,title,content,category,memory_type,status,source_type,
+                      source_ref,source_context,event_date_start,event_date_end,recorded_at,is_current
+               FROM memory_records WHERE status='confirmed' AND is_current=1
+               AND memory_type IN ('confirmed_fact','personal_opinion')
+               ORDER BY recorded_at DESC"""
+        ).fetchall()
+        return [dict(row) for row in rows]
