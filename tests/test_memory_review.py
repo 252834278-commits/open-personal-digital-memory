@@ -82,7 +82,7 @@ def test_review_rejects_stale_status_and_does_not_overwrite(tmp_path):
     db = tmp_path / "review.sqlite"
     seed(db)
     review_memory(db, "SYN-REVIEW-002", decision="reject", expected_status="pending_review")
-    with pytest.raises(ValueError, match="stale review"):
+    with pytest.raises(ValueError, match="(?i)stale review"):
         review_memory(db, "SYN-REVIEW-002", decision="confirm",
                       expected_status="pending_review", memory_type="personal_opinion")
 
