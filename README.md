@@ -128,6 +128,8 @@ AI Applications (Personal Q&A / Decision Support / Reflection)
 
 安装和运行说明见 [`docs/usage/getting-started.md`](docs/usage/getting-started.md)。本地浏览器界面说明见 [`docs/usage/local-browser-ui.md`](docs/usage/local-browser-ui.md)。
 
+记忆审核规则见 [`docs/archive/memory-review-workbench.md`](docs/archive/memory-review-workbench.md)。
+
 ### 当前实现状态
 
 **已实现并有自动化测试：**
@@ -144,10 +146,11 @@ AI Applications (Personal Q&A / Decision Support / Reflection)
 - 九维人生访谈状态引擎、本地会话保存、覆盖度管理和待审核候选生成。
 - 五大个人认知模型的证据汇集、来源追溯、AI 观察隔离和证据不足提示。
 - 只读认知报告 CLI，输出本地 JSON 文件。
+- 可审计的记忆审核工作台：显式区分事实/观点、拒绝 AI 观察直接确认为事实、状态并发检查及变更日志。
 - 本地证据检索与上下文包生成，只使用已确认且当前有效的事实和本人观点。
 - 可显式注入的 ThinkingProvider 接口，以及显式授权的 OpenAI-compatible HTTP provider。
 - 本地多轮聊天会话存储、有限历史窗口和模型引用 ID 校验。
-- 回环地址绑定的本地浏览器界面：档案统计、只读搜索、九维访谈、社交资料导入预览/显式入库、认知报告查看和显式授权的 AI 对话。
+- 回环地址绑定的本地浏览器界面：档案统计、只读搜索、九维访谈、社交资料导入预览/显式入库、待审核记忆队列及确认/拒绝/澄清、认知报告查看和显式授权的 AI 对话。
 - GitHub Actions 自动运行 pytest。
 
 **尚未实现：**
