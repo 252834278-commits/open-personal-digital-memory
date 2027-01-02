@@ -19,6 +19,7 @@ from opdm.thinking_partner.context import build_context_from_database, load_appr
 from opdm.thinking_partner.provider import ask_with_provider
 from opdm.thinking_partner.openai_compatible import OpenAICompatibleProvider
 from opdm.thinking_partner.session import create_session, load_session as load_chat_session, save_session as save_chat_session, append_turn, history_for_prompt
+from opdm.webapp import serve as serve_webapp
 from opdm.interview.engine import (new_session, get_progress, select_next_question, record_answer, update_dimension, load_session, save_session, STATUSES)
 
 
@@ -125,6 +126,12 @@ def _parser() -> argparse.ArgumentParser:
     thinking_context.add_argument("--output", required=True)
     thinking_context.add_argument("--limit", type=int, default=12)
     thinking_context.add_argument("--max-chars", type=int, default=6000)
+
+    web = sub.add_parser("serve", help="Start the loopback-only local browser interface")
+    web.add_argument("--db", required=True)
+    web.add_argument("--session", default="~/.athena/athena.chat.json")
+    web.add_argument("--host", default="127.0.0.1", choices=["127.0.0.1", "localhost", "::1"])
+    web.add_argument("--port", type=int, default=8765)
 
     chat = sub.add_parser("chat", help="Use an explicitly configured model with local approved memory context")
     chat_sub = chat.add_subparsers(dest="chat_command", required=True)
@@ -245,6 +252,8 @@ def main(argv: list[str] | None = None) -> int:
                 "review_status": "pending_review",
                 "output": output
             }, ensure_ascii=False, indent=2))
+        elif args.command == "serve":
+            serve_webapp(args.db, args.session, host=args.host, port=args.port)
         elif args.command == "chat":
             if args.chat_command == "init":
                 session_path = os.path.expanduser(args.session)
