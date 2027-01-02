@@ -15,7 +15,7 @@ Open the loopback URL printed by the command (default \`http://127.0.0.1:8765\`)
 - Local archive record count.
 - Read-only keyword search.
 - Nine-dimension interview progress, next-question selection, and pending-review answer capture.
-- Social export file preview for authorized Weibo and WeChat Moments JSON/JSONL/NDJSON files; preview does not write to the archive.
+- Social export preview for authorized Weibo and WeChat Moments JSON/JSONL/NDJSON files, followed by a separate explicit action to append items as `needs_confirmation` / `pending_review` memories. Repeated imports of the same source item are skipped.
 - Evidence-based cognitive report view.
 - Multi-turn AI Thinking Partner chat.
 - Explicit consent checkbox for every model request.
