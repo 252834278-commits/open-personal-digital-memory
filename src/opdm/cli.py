@@ -252,7 +252,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(json.dumps({"session": session_path, "created": True}, ensure_ascii=False))
             elif args.chat_command == "ask":
                 if not args.allow_model_processing:
-                    raise PermissionError("Explicit consent required: pass --allow-model-processing to send personal context to the model")
+                    raise PermissionError("Explicit consent required: allow_model_processing must be explicitly enabled with --allow-model-processing before personal context is sent to a model")
                 if not args.base_url:
                     raise ValueError("Set --base-url or ATHENA_LLM_BASE_URL")
                 if not args.model:
