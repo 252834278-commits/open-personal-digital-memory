@@ -10,7 +10,7 @@ from urllib.parse import parse_qs, urlparse
 
 from opdm.archive.query import get_stats, search_memories
 from opdm.cognitive.report import build_report_from_database
-from opdm.ingestion.common import ingest_file
+from opdm.ingestion.common import ingest_file, IngestionBatch, commit_candidates_to_archive
 from opdm.interview.engine import (
     new_session as new_interview_session,
     get_progress,
@@ -51,7 +51,7 @@ label{display:block;margin:10px 0}footer{margin:30px 0;color:#667085;font-size:.
 <section class="card"><h2>记忆搜索</h2><input id="query" type="search" placeholder="搜索已确认的个人记忆"><button id="search">搜索</button><div id="results" class="result" hidden></div></section>
 <section class="card"><h2>人生访谈</h2><div id="interview-progress" class="muted">正在读取访谈进度…</div><button id="next-question">获取下一个问题</button><div id="interview-question" class="result" hidden></div>
 <textarea id="interview-answer" placeholder="输入你的回答…"></textarea><label><input id="prompted" type="checkbox"> 这是在追问提示后给出的回答</label><button id="save-answer">保存为待审核候选</button><div id="interview-status" class="muted"></div></section>
-<section class="card"><h2>数字痕迹导入预览</h2><select id="source-type"><option value="weibo">微博</option><option value="wechat_moments">微信朋友圈</option></select><input id="source-file" type="file" accept=".json,.jsonl,.ndjson"><label><input id="source-consent" type="checkbox"> 我确认有权处理所选文件中的内容</label><button id="preview-import">预览导入</button><div id="import-preview" class="result" hidden></div></section>
+<section class="card"><h2>数字痕迹导入预览</h2><select id="source-type"><option value="weibo">微博</option><option value="wechat_moments">微信朋友圈</option></select><input id="source-file" type="file" accept=".json,.jsonl,.ndjson"><label><input id="source-consent" type="checkbox"> 我确认有权处理所选文件中的内容</label><button id="preview-import">预览导入</button><button id="commit-import" hidden>将预览内容写入待审核档案</button><div id="import-preview" class="result" hidden></div></section>
 <section class="card"><h2>个人认知报告</h2><button id="build-report">读取认知报告</button><div id="report" class="result" hidden></div></section>
 <section class="card"><h2>AI 思考伙伴</h2><p class="muted">只检索已确认且当前有效的事实和本人观点。模型调用前需要明确授权。</p>
 <textarea id="question" placeholder="输入你想讨论的问题…"></textarea>
@@ -69,9 +69,9 @@ $("search").onclick=async()=>{try{const q=$("query").value.trim();const rows=awa
 $("next-question").onclick=async()=>{try{currentQuestion=await api("/api/interview/next");$("interview-question").hidden=false;$("interview-question").textContent=currentQuestion.question||"当前没有待提问维度";}catch(e){$("interview-status").textContent=e.message}};
 $("save-answer").onclick=async()=>{if(!currentQuestion||!currentQuestion.question_id){$("interview-status").textContent="请先获取一个问题";return}
 try{const result=await api("/api/interview/answer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({dimension_id:currentQuestion.dimension_id,question_id:currentQuestion.question_id,answer:$("interview-answer").value,prompted:$("prompted").checked})});$("interview-status").textContent="已保存待审核候选："+result.candidate.candidate_id;$("interview-answer").value="";currentQuestion=null;loadProgress()}catch(e){$("interview-status").textContent=e.message}};
-$("preview-import").onclick=async()=>{const f=$("source-file").files[0];if(!f){$("import-preview").hidden=false;$("import-preview").textContent="请先选择文件";return}
+let pendingImport=null;\n$("preview-import").onclick=async()=>{const f=$("source-file").files[0];if(!f){$("import-preview").hidden=false;$("import-preview").textContent="请先选择文件";return}
 if(!$("source-consent").checked){$("import-preview").hidden=false;$("import-preview").textContent="请确认你有权处理该文件";return}
-try{const content=await f.text();const result=await api("/api/ingest-preview",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({source_type:$("source-type").value,filename:f.name,content,authorization_confirmed:true})});$("import-preview").hidden=false;$("import-preview").textContent=JSON.stringify(result,null,2)}catch(e){$("import-preview").hidden=false;$("import-preview").textContent=e.message}};
+try{const content=await f.text();const result=await api("/api/ingest-preview",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({source_type:$("source-type").value,filename:f.name,content,authorization_confirmed:true})});pendingImport={source_type:$("source-type").value,filename:f.name,content,authorization_confirmed:true};$("import-preview").hidden=false;$("import-preview").textContent=JSON.stringify(result,null,2);$("commit-import").hidden=false}catch(e){$("import-preview").hidden=false;$("import-preview").textContent=e.message}};\n$("commit-import").onclick=async()=>{if(!pendingImport)return;try{const result=await api("/api/ingest-commit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...pendingImport,confirm_import_commit:true})});$("import-preview").textContent=JSON.stringify(result,null,2);$("commit-import").hidden=true;loadStats()}catch(e){$("import-preview").textContent=e.message}};
 $("build-report").onclick=async()=>{try{const report=await api("/api/cognitive-report");$("report").hidden=false;$("report").textContent=JSON.stringify(report,null,2)}catch(e){$("report").hidden=false;$("report").textContent=e.message}};
 $("ask").onclick=async()=>{const q=$("question").value.trim();if(!q){$("chat-status").textContent="请先输入问题";return}
 $("ask").disabled=true;$("chat-status").textContent="处理中…";$("answer").hidden=true;
@@ -242,6 +242,24 @@ def create_server(
                         "review_status": "pending_review",
                         "records": batch.records,
                     })
+                if parsed.path == "/api/ingest-commit":
+                    body = self._json_body(max_bytes=5 * 1024 * 1024)
+                    if body.get("authorization_confirmed") is not True:
+                        return self._send(403, {"error": "Explicit source authorization confirmation is required"})
+                    if body.get("confirm_import_commit") is not True:
+                        return self._send(403, {"error": "Explicit import commit confirmation is required"})
+                    suffix = Path(str(body.get("filename") or "export.json")).suffix.lower()
+                    if suffix not in {".json", ".jsonl", ".ndjson"}:
+                        raise ValueError("Only JSON, JSONL and NDJSON files are supported")
+                    raw_text = body.get("content")
+                    if not isinstance(raw_text, str) or not raw_text.strip():
+                        raise ValueError("File content is empty")
+                    with tempfile.TemporaryDirectory(prefix="athena-ingest-commit-") as folder:
+                        source = Path(folder) / ("source" + suffix)
+                        source.write_text(raw_text, encoding="utf-8")
+                        batch = ingest_file(source, source_type=body.get("source_type"), authorization_confirmed=True)
+                    result = commit_candidates_to_archive(db_path, batch)
+                    return self._send(200, result)
                 if parsed.path == "/api/chat":
                     body = self._json_body()
                     question = body.get("question")
