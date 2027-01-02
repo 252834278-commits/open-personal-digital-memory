@@ -124,6 +124,10 @@ AI Applications (Personal Q&A / Decision Support / Reflection)
 - **Phase 6 — AI 思考伙伴：** 上下文检索、问答、决策辅助和复盘。
 - **Phase 7 — 用户体验：** 本地界面、导入向导、加密备份和设备迁移。
 
+### 快速开始
+
+安装和运行说明见 [`docs/usage/getting-started.md`](docs/usage/getting-started.md)。本地浏览器界面说明见 [`docs/usage/local-browser-ui.md`](docs/usage/local-browser-ui.md)。
+
 ### 当前实现状态
 
 **已实现并有自动化测试：**
@@ -132,7 +136,7 @@ AI Applications (Personal Q&A / Decision Support / Reflection)
 - JSONL/内存对象导入，默认 Dry Run，拒绝覆盖已有 memory ID。
 - 人物、事件及关联管理 API 和 CLI，默认预览，写入需要显式 commit。
 - 访谈批次字段校验和 JSONL 导出。
-- ATHENA CLI：初始化、Schema 版本查询和迁移、导入、统计、搜索、时间线、单条记忆查询、人物/事件管理及关联。
+- ATHENA CLI：只读诊断、初始化、Schema 版本查询和迁移、导入、统计、搜索、时间线、单条记忆查询、人物/事件管理及关联。
 - AES-256-GCM 加密 SQLite 快照与安全恢复（需要独立保管 32 字节密钥）。
 - 用户提供的微博 JSON/JSONL/NDJSON 文件导入适配器。
 - 用户辅助提供的微信朋友圈 JSON/JSONL/NDJSON 文件导入适配器。
@@ -143,7 +147,7 @@ AI Applications (Personal Q&A / Decision Support / Reflection)
 - 本地证据检索与上下文包生成，只使用已确认且当前有效的事实和本人观点。
 - 可显式注入的 ThinkingProvider 接口，以及显式授权的 OpenAI-compatible HTTP provider。
 - 本地多轮聊天会话存储、有限历史窗口和模型引用 ID 校验。
-- 回环地址绑定的本地浏览器界面：档案统计、只读搜索、九维访谈、社交资料导入预览、认知报告查看和显式授权的 AI 对话。
+- 回环地址绑定的本地浏览器界面：档案统计、只读搜索、九维访谈、社交资料导入预览/显式入库、认知报告查看和显式授权的 AI 对话。
 - GitHub Actions 自动运行 pytest。
 
 **尚未实现：**
