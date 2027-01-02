@@ -135,7 +135,7 @@ def build_context_pack(
     }
 
 
-def build_messages(records: list[dict], question: str, *, max_chars: int = 6000) -> list[dict[str, str]]:
+def build_messages(records: list[dict], question: str, *, max_chars: int = 6000, conversation_history: list[dict[str, str]] | None = None) -> list[dict[str, str]]:
     """Build provider-neutral messages; this function performs no network request."""
     pack = build_context_pack(records, question, max_chars=max_chars)
     system = (
