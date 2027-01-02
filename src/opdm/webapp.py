@@ -10,6 +10,8 @@ from urllib.parse import parse_qs, urlparse
 
 from opdm.archive.query import get_stats, search_memories
 from opdm.archive.review import list_review_queue, review_memory
+from opdm.archive.revisions import revise_memory, list_potential_conflicts
+from uuid import uuid4
 from opdm.cognitive.report import build_report_from_database
 from opdm.ingestion.common import ingest_file, IngestionBatch, commit_candidates_to_archive
 from opdm.interview.engine import (
@@ -50,7 +52,7 @@ label{display:block;margin:10px 0}footer{margin:30px 0;color:#667085;font-size:.
 <header><h1>ATHENA</h1><div class="muted">Personal Intelligence · Local-first</div></header>
 <section class="card"><h2>本地档案</h2><div id="stats" class="stats">正在读取…</div><div class="muted">只读取本机 SQLite 档案，不会上传。</div></section>
 <section class="card"><h2>记忆搜索</h2><input id="query" type="search" placeholder="搜索已确认的个人记忆"><button id="search">搜索</button><div id="results" class="result" hidden></div></section>
-<section class="card"><h2>记忆审核工作台</h2><select id="review-select" hidden></select><div id="review-queue" class="result">正在读取待审核记忆…</div><div id="review-controls" hidden><label>确认类型<select id="review-type"><option value="confirmed_fact">确认事实</option><option value="personal_opinion">确认本人观点</option></select></label><input id="review-reason" placeholder="审核原因（可选）"><div class="row"><button id="review-confirm">确认</button><button id="review-clarify">需要澄清</button><button id="review-reject">拒绝</button></div></div><div id="review-status" class="muted"></div></section>\n<section class="card"><h2>人生访谈</h2><div id="interview-progress" class="muted">正在读取访谈进度…</div><button id="next-question">获取下一个问题</button><div id="interview-question" class="result" hidden></div>
+<section class="card"><h2>记忆审核工作台</h2><select id="review-select" hidden></select><div id="review-queue" class="result">正在读取待审核记忆…</div><div id="review-controls" hidden><label>确认类型<select id="review-type"><option value="confirmed_fact">确认事实</option><option value="personal_opinion">确认本人观点</option></select></label><input id="review-reason" placeholder="审核原因（可选）"><label>创建修订版本（填写 JSON 字段变更，例如 {"content":"修订后的内容"}）<textarea id="review-changes" placeholder='{"content":"修订后的内容"}'></textarea></label><button id="review-revise">创建待审核修订版本</button><div class="row"><button id="review-confirm">确认</button><button id="review-clarify">需要澄清</button><button id="review-reject">拒绝</button></div></div><div id="review-status" class="muted"></div></section>\n<section class="card"><h2>人生访谈</h2><div id="interview-progress" class="muted">正在读取访谈进度…</div><button id="next-question">获取下一个问题</button><div id="interview-question" class="result" hidden></div>
 <textarea id="interview-answer" placeholder="输入你的回答…"></textarea><label><input id="prompted" type="checkbox"> 这是在追问提示后给出的回答</label><button id="save-answer">保存为待审核候选</button><div id="interview-status" class="muted"></div></section>
 <section class="card"><h2>数字痕迹导入预览</h2><select id="source-type"><option value="weibo">微博</option><option value="wechat_moments">微信朋友圈</option></select><input id="source-file" type="file" accept=".json,.jsonl,.ndjson"><label><input id="source-consent" type="checkbox"> 我确认有权处理所选文件中的内容</label><button id="preview-import">预览导入</button><button id="commit-import" hidden>将预览内容写入待审核档案</button><div id="import-preview" class="result" hidden></div></section>
 <section class="card"><h2>个人认知报告</h2><button id="build-report">读取认知报告</button><div id="report" class="result" hidden></div></section>
@@ -67,7 +69,7 @@ async function loadStats(){try{const s=await api("/api/status");$("stats").textC
 function selectedReview(){const rows=window.reviewRows||[];return rows.find(x=>x.memory_id===$("review-select").value)}
 function renderSelectedReview(){const item=selectedReview();if(!item){$("review-queue").textContent="当前没有待审核记忆";return}$("review-queue").textContent=JSON.stringify(item,null,2);$("review-confirm").disabled=item.memory_type==="ai_observation";$("review-confirm").title=item.memory_type==="ai_observation"?"AI 观察不能直接确认为事实或观点":""}
 async function loadReviewQueue(){try{const rows=await api("/api/review-queue");window.reviewRows=rows;const select=$("review-select");select.innerHTML="";for(const item of rows){const option=document.createElement("option");option.value=item.memory_id;option.textContent=item.title+" · "+item.memory_id;select.appendChild(option)}select.hidden=!rows.length;$("review-controls").hidden=!rows.length;select.onchange=renderSelectedReview;if(rows.length)renderSelectedReview();else $("review-queue").textContent="当前没有待审核记忆"}catch(e){$("review-queue").textContent=e.message}}
-async function decideReview(decision){const item=selectedReview();if(!item)return;try{const result=await api("/api/review",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({memory_id:item.memory_id,decision,expected_status:item.status,memory_type:decision==="confirm"?$("review-type").value:undefined,reason:$("review-reason").value})});$("review-status").textContent="已处理："+result.memory_id+" → "+result.status;loadReviewQueue();loadStats()}catch(e){$("review-status").textContent=e.message}}\n$("review-confirm").onclick=()=>decideReview("confirm");$("review-clarify").onclick=()=>decideReview("clarify");$("review-reject").onclick=()=>decideReview("reject");
+async function decideReview(decision){const item=selectedReview();if(!item)return;try{const result=await api("/api/review",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({memory_id:item.memory_id,decision,expected_status:item.status,memory_type:decision==="confirm"?$("review-type").value:undefined,reason:$("review-reason").value})});$("review-status").textContent="已处理："+result.memory_id+" → "+result.status;loadReviewQueue();loadStats()}catch(e){$("review-status").textContent=e.message}}\n$("review-revise").onclick=async()=>{const item=selectedReview();if(!item)return;try{const changes=JSON.parse($("review-changes").value);const result=await api("/api/revise",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({memory_id:item.memory_id,expected_updated_at:item.updated_at,changes,reason:$("review-reason").value})});$("review-status").textContent="已创建修订候选："+result.new_memory_id;$("review-changes").value="";loadReviewQueue();loadStats()}catch(e){$("review-status").textContent=e.message}};\n$("review-confirm").onclick=()=>decideReview("confirm");$("review-clarify").onclick=()=>decideReview("clarify");$("review-reject").onclick=()=>decideReview("reject");
 async function loadProgress(){try{const p=await api("/api/interview/progress");$("interview-progress").textContent="已完成 "+p.completed+" / "+p.total_dimensions+" 个维度；已提问 "+p.questions_asked+" 次"}catch(e){$("interview-progress").textContent=e.message}}
 let currentQuestion=null;
 $("search").onclick=async()=>{try{const q=$("query").value.trim();const rows=await api("/api/search?q="+encodeURIComponent(q));$("results").hidden=false;$("results").textContent=JSON.stringify(rows,null,2)}catch(e){$("results").hidden=false;$("results").textContent=e.message}};
@@ -182,6 +184,11 @@ def create_server(
                     return self._send(200, search_memories(db_path, query, status="confirmed", limit=50))
                 except Exception as exc:
                     return self._send(400, {"error": str(exc)})
+            if parsed.path == "/api/conflicts":
+                try:
+                    return self._send(200, list_potential_conflicts(db_path))
+                except Exception as exc:
+                    return self._send(400, {"error": str(exc)})
             if parsed.path == "/api/review-queue":
                 try:
                     return self._send(200, list_review_queue(db_path))
@@ -209,6 +216,17 @@ def create_server(
                 return self._send(403, {"error": "Host or Origin is not a permitted local origin"})
             parsed = urlparse(self.path)
             try:
+                if parsed.path == "/api/revise":
+                    body = self._json_body()
+                    result = revise_memory(
+                        db_path,
+                        body.get("memory_id", ""),
+                        revision_id="REV-" + uuid4().hex,
+                        expected_updated_at=body.get("expected_updated_at"),
+                        changes=body.get("changes"),
+                        reason=body.get("reason"),
+                    )
+                    return self._send(200, result)
                 if parsed.path == "/api/review":
                     body = self._json_body()
                     result = review_memory(
