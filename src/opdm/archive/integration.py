@@ -64,6 +64,20 @@ def _validate_source(con: sqlite3.Connection) -> tuple[str, dict[str, int]]:
             "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
         )
     }
+    if "schema_version" not in tables:
+        raise ValueError("Source archive has no schema_version table")
+    versions = [
+        row[0] for row in con.execute(
+            "SELECT version FROM schema_version ORDER BY applied_at,version"
+        )
+    ]
+    if not versions:
+        raise ValueError("Source archive has no recorded schema version")
+    version = versions[-1]
+    if version not in SUPPORTED_SOURCE_VERSIONS:
+        raise ValueError(
+            f"Unsupported source schema {version}; supported: {', '.join(sorted(SUPPORTED_SOURCE_VERSIONS))}"
+        )
     missing_tables = set(REQUIRED_COLUMNS) - tables
     missing_columns = {}
     for table, required in REQUIRED_COLUMNS.items():
@@ -82,18 +96,6 @@ def _validate_source(con: sqlite3.Connection) -> tuple[str, dict[str, int]]:
                 {"tables": sorted(missing_tables), "columns": missing_columns},
                 ensure_ascii=False,
             )
-        )
-    versions = [
-        row[0] for row in con.execute(
-            "SELECT version FROM schema_version ORDER BY applied_at,version"
-        )
-    ]
-    if not versions:
-        raise ValueError("Source archive has no recorded schema version")
-    version = versions[-1]
-    if version not in SUPPORTED_SOURCE_VERSIONS:
-        raise ValueError(
-            f"Unsupported source schema {version}; supported: {', '.join(sorted(SUPPORTED_SOURCE_VERSIONS))}"
         )
     integrity = con.execute("PRAGMA integrity_check").fetchone()[0]
     if integrity != "ok":
