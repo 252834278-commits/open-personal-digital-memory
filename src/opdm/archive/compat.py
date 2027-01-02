@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 import sqlite3
 from urllib.parse import quote
+from opdm.archive.integration import REQUIRED_COLUMNS, SUPPORTED_SOURCE_VERSIONS
 
 TABLE_REQUIREMENTS = {
     "memory_records": {
@@ -85,6 +86,26 @@ def inspect_archive(db_path: str | Path) -> dict:
                 ]
             else:
                 versions = []
+            missing_integration_tables = sorted(set(REQUIRED_COLUMNS) - tables)
+            missing_integration_columns = {}
+            for table, required in REQUIRED_COLUMNS.items():
+                if table not in tables:
+                    continue
+                actual = {
+                    row["name"] for row in con.execute(f'PRAGMA table_info("{table}")')
+                }
+                missing = sorted(required - actual)
+                if missing:
+                    missing_integration_columns[table] = missing
+            unsupported_schema_versions = sorted(set(versions) - SUPPORTED_SOURCE_VERSIONS)
+            integration_compatible = (
+                not missing_integration_tables
+                and not missing_integration_columns
+                and bool(versions)
+                and not unsupported_schema_versions
+                and integrity == "ok"
+                and foreign_key_violations == 0
+            )
             memory_count = counts.get("memory_records")
             return {
                 "archive_path": str(path),
