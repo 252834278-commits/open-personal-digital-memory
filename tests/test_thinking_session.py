@@ -30,4 +30,4 @@ def test_session_history_is_bounded():
     for i in range(15):
         state = append_turn(state, f"Question {i}", f"Answer {i}", [])
     assert len(state["turns"]) == 15
-    assert len(state["history_for_prompt"](max_turns=5)) == 10
+    assert len(history_for_prompt(state, max_turns=5)) == 10
