@@ -96,3 +96,44 @@ def test_web_server_rejects_non_loopback_bind_host(tmp_path: Path):
     import pytest
     with pytest.raises(ValueError, match="loopback"):
         create_server(str(tmp_path / "db.sqlite"), str(tmp_path / "chat.json"), host="0.0.0.0")
+
+
+def test_web_ui_rejects_host_header_not_matching_loopback_origin(tmp_path: Path):
+    server, thread = start_server(tmp_path)
+    try:
+        request = Request(f"http://127.0.0.1:{server.server_port}/api/status")
+        request.add_header("Host", f"attacker.example:{server.server_port}")
+        try:
+            urlopen(request)
+        except HTTPError as exc:
+            assert exc.code == 403
+        else:
+            raise AssertionError("Expected hostile Host header to be rejected")
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+
+def test_web_ui_rejects_cross_origin_post(tmp_path: Path):
+    server, thread = start_server(tmp_path)
+    try:
+        request = Request(
+            f"http://127.0.0.1:{server.server_port}/api/chat",
+            data=json.dumps({"question": "career", "allow_model_processing": False}).encode(),
+            headers={
+                "Content-Type": "application/json",
+                "Origin": f"http://attacker.example:{server.server_port}",
+            },
+            method="POST",
+        )
+        try:
+            urlopen(request)
+        except HTTPError as exc:
+            assert exc.code == 403
+        else:
+            raise AssertionError("Expected cross-origin request to be rejected")
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
