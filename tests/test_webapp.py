@@ -104,10 +104,10 @@ def test_web_ui_rejects_host_header_not_matching_loopback_origin(tmp_path: Path)
         import socket
         connection = socket.create_connection(("127.0.0.1", server.server_port))
         connection.sendall(
-            f"GET /api/status HTTP/1.1\\r\\nHost: attacker.example:{server.server_port}\\r\\nConnection: close\\r\\n\\r\\n".encode()
+            f"GET /api/status HTTP/1.1\r\nHost: attacker.example:{server.server_port}\r\nConnection: close\r\n\r\n".encode()
         )
         response = connection.recv(1024)
-        assert b"403" in response.split(b"\\r\\n", 1)[0]
+        assert b"403" in response.split(b"\r\n", 1)[0]
         connection.close()
     finally:
         server.shutdown()
