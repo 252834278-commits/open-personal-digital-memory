@@ -11,6 +11,7 @@ from opdm.archive.database import initialize_database, get_schema_version, migra
 from opdm.archive.importer import import_jsonl
 from opdm.archive.query import get_memory, get_stats, get_timeline, search_memories
 from opdm.archive.review import list_review_queue, review_memory
+from opdm.archive.revisions import revise_memory, list_potential_conflicts
 from opdm.archive.relations import (
     add_person, add_event, link_person, link_event, list_people, list_events
 )
@@ -51,6 +52,18 @@ def _parser() -> argparse.ArgumentParser:
 
     schema = sub.add_parser("schema-version", help="Show current database schema version")
     schema.add_argument("--db", required=True)
+
+    revise = sub.add_parser("revise", help="Create a new pending-review version of a memory")
+    revise.add_argument("--db", required=True)
+    revise.add_argument("--memory-id", required=True)
+    revise.add_argument("--revision-id", required=True)
+    revise.add_argument("--changes-file", required=True)
+    revise.add_argument("--expected-updated-at")
+    revise.add_argument("--reason")
+
+    conflicts = sub.add_parser("conflicts", help="List same-category overlapping-date candidates for human comparison")
+    conflicts.add_argument("--db", required=True)
+    conflicts.add_argument("--limit", type=int, default=200)
 
     review = sub.add_parser("review", help="Review pending memory candidates")
     review_sub = review.add_subparsers(dest="review_command", required=True)
@@ -223,6 +236,20 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(migrate_database(args.db), ensure_ascii=False, indent=2))
         elif args.command == "schema-version":
             print(json.dumps({"schema_version": get_schema_version(args.db)}, ensure_ascii=False))
+        elif args.command == "revise":
+            changes_path = os.path.expanduser(args.changes_file)
+            with open(changes_path, encoding="utf-8") as handle:
+                changes = json.load(handle)
+            if not isinstance(changes, dict):
+                raise ValueError("changes file must contain a JSON object")
+            result = revise_memory(
+                args.db, args.memory_id, revision_id=args.revision_id,
+                expected_updated_at=args.expected_updated_at, changes=changes,
+                reason=args.reason
+            )
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        elif args.command == "conflicts":
+            print(json.dumps(list_potential_conflicts(args.db, limit=args.limit), ensure_ascii=False, indent=2))
         elif args.command == "review" and args.review_command == "list":
             print(json.dumps(list_review_queue(args.db, limit=args.limit), ensure_ascii=False, indent=2))
         elif args.command == "review" and args.review_command == "decide":
