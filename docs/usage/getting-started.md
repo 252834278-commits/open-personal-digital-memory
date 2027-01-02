@@ -69,3 +69,16 @@ Do not put API keys in source files, command-line arguments, chat messages, or G
 ## Important project status
 
 The current feature branch is a development build. It is not yet a signed Mac application or one-click installer. Before using real personal records, test the workflow with synthetic data and create a verified encrypted backup. The graphical onboarding wizard, full review queue, report visualizations, and release packaging remain future work.
+
+
+## Reuse an existing Personal Digital Memory archive
+
+If you already have a v0.7 SQLite database, **do not run \`athena init\` against it**. First inspect it read-only:
+
+\`\`\`bash
+athena inspect-archive --db /path/to/personal_memory.sqlite
+\`\`\`
+
+This reports recognized tables, column compatibility, row counts and SQLite integrity without changing the database. It does not migrate or import records. Review the report and design an explicit field mapping before any migration. See [Archive Compatibility Check](../architecture/archive-compatibility.md).
+
+Only use \`athena init\` when creating a separate, new archive at a path that does not contain your existing database.
