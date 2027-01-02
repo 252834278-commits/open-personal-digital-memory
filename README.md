@@ -4,7 +4,7 @@
 
 [简体中文](#中文) · [English](#english)
 
-> **Project status: Early-stage project.** The reusable memory core, file-based social import, interview engine, evidence-first cognitive report, and local Thinking Partner context layer have initial implementations with automated tests. The command-line multi-turn AI chat prototype is implemented; a graphical chat application and onboarding experience remain planned.
+> **License: MIT. Project status: Early-stage project.** The reusable memory core, file-based social import, interview engine, evidence-first cognitive report, and local Thinking Partner context layer have initial implementations with automated tests. The command-line multi-turn AI chat prototype is implemented; a graphical chat application and onboarding experience remain planned.
 
 ## 中文
 
@@ -170,7 +170,7 @@ AI Applications (Personal Q&A / Decision Support / Reflection)
 
 ### License
 
-尚未选择许可证。在添加许可证文件之前，本 README 不授予复制、修改或再分发权限。接受外部贡献前，维护者应先确定许可证。
+ATHENA is released under the [MIT License](LICENSE). You may use, modify, distribute, sublicense and sell copies of the software, subject to the license terms. The license does not grant rights to personal data, trademarks, platform content, or third-party materials that are not part of this repository.
 
 ## English
 
