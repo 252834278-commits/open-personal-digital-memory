@@ -4,7 +4,7 @@
 
 [简体中文](#中文) · [English](#english)
 
-> **Project status: Early-stage project.** The first reusable memory-core and interview-validation functions are implemented with automated tests. Social-source adapters, cognitive reports, and the user-facing AI application remain planned.
+> **License: MIT. Project status: Early-stage project.** The reusable memory core, file-based social import, interview engine, evidence-first cognitive report, and local Thinking Partner context layer have initial implementations with automated tests. The command-line multi-turn AI chat prototype is implemented; a graphical chat application and onboarding experience remain planned.
 
 ## 中文
 
@@ -33,13 +33,13 @@ ATHENA Personal Intelligence（ATHENA）帮助个人建立长期、可追溯、�
 
 采用可插拔的数据源适配器和统一导入流水线，提供标准化、去重、来源追踪、质量报告和人工审核。
 
-**Weibo Adapter — 微博适配器（规划中）**
+**Weibo Adapter — 微博文件适配器（首版已实现）**
 - 导入用户有权访问和处理的微博历史数据。
 - 解析微博 ID、正文、发布时间、原创/转发关系及媒体引用。
 - 分析话题、兴趣、表达主题和长期变化。
 - 优先使用官方支持的接口或用户合法导出的数据文件。
 
-**WeChat Moments Adapter — 微信朋友圈适配器（规划中）**
+**WeChat Moments Adapter — 微信朋友圈文件适配器（首版已实现）**
 - 支持用户通过平台允许的方式取得并有权处理的个人资料。
 - 导入正文、发布时间、可用媒体引用和用户提供的可见范围信息。
 - 进行人物、事件、生活主题提取和质量检查。
@@ -124,28 +124,53 @@ AI Applications (Personal Q&A / Decision Support / Reflection)
 - **Phase 6 — AI 思考伙伴：** 上下文检索、问答、决策辅助和复盘。
 - **Phase 7 — 用户体验：** 本地界面、导入向导、加密备份和设备迁移。
 
+### 快速开始
+
+安装和运行说明见 [`docs/usage/getting-started.md`](docs/usage/getting-started.md)。现有 v0.7 数据库复用前，请先执行只读检查，参见 [`docs/architecture/archive-compatibility.md`](docs/architecture/archive-compatibility.md)；兼容数据库可使用 copy-first 整合流程，参见 [`docs/architecture/integrating-existing-pdm.md`](docs/architecture/integrating-existing-pdm.md)。本地浏览器界面说明见 [`docs/usage/local-browser-ui.md`](docs/usage/local-browser-ui.md)。
+
+记忆审核、追加式修订和潜在冲突候选规则见 [`docs/archive/memory-review-workbench.md`](docs/archive/memory-review-workbench.md)。
+
 ### 当前实现状态
 
 **已实现并有自动化测试：**
-- SQLite v0.2.0 schema 初始化（仅限新建/空数据库）。
-- JSONL/内存对象导入，默认 Dry Run，拒绝覆盖已有 memory ID。
+- SQLite v0.2.0 schema 初始化（仅限新建/空数据库）及 0.2.0 → 0.2.1 前向迁移。
 - 只读统计、关键词搜索、时间线和单条记忆查询。
-- 人物、事件及关联管理，默认预览，写入需要显式 commit。
+- JSONL/内存对象导入，默认 Dry Run，拒绝覆盖已有 memory ID。
+- 人物、事件及关联管理 API 和 CLI，默认预览，写入需要显式 commit。
 - 访谈批次字段校验和 JSONL 导出。
+- ATHENA CLI：只读诊断、初始化、Schema 版本查询和迁移、导入、统计、搜索、时间线、单条记忆查询、人物/事件管理及关联。
+- AES-256-GCM 加密 SQLite 快照与安全恢复（需要独立保管 32 字节密钥）。
+- 用户提供的微博 JSON/JSONL/NDJSON 文件导入适配器。
+- 用户辅助提供的微信朋友圈 JSON/JSONL/NDJSON 文件导入适配器。
+- 社交导入候选预览；经用户二次明确提交后，以 `needs_confirmation` / `pending_review` 状态追加到记忆库，并按来源项目 ID 去重。
+- 九维人生访谈状态引擎、本地会话保存、覆盖度管理和待审核候选生成。
+- 五大个人认知模型的证据汇集、来源追溯、AI 观察隔离和证据不足提示。
+- 只读认知报告 CLI，输出本地 JSON 文件。
+- 可审计的记忆审核工作台：显式区分事实/观点、拒绝 AI 观察直接确认为事实、状态并发检查及变更日志。
+- 追加式记忆修订：保留旧版本，生成关联的新待审核版本，并记录双向变更日志。
+- 保守的潜在冲突候选：筛选同类别、已知事件时间重叠的记录供人工比较，不自动判定矛盾。
+- 本地证据检索与上下文包生成，只使用已确认且当前有效的事实和本人观点。
+- 可显式注入的 ThinkingProvider 接口，以及显式授权的 OpenAI-compatible HTTP provider。
+- 本地多轮聊天会话存储、有限历史窗口和模型引用 ID 校验。
+- 回环地址绑定的本地浏览器界面：档案统计、只读搜索、九维访谈、社交资料导入预览/显式入库、待审核记忆队列及确认/拒绝/澄清、认知报告查看和显式授权的 AI 对话。
+- 只读现有档案兼容性检查：识别核心表、字段、记录数量、Schema 版本和 SQLite 完整性，不修改原数据库。
+- copy-first 现有 PDM 档案整合：对支持的 v0.2.0/v0.2.1 schema 使用 SQLite 在线备份 API 创建新副本，只迁移副本，并验证每表行数、行级 SHA-256 摘要、完整性和外键；原库保持只读。
 - GitHub Actions 自动运行 pytest。
 
 **尚未实现：**
-- 兼容旧版命令行脚本的完整 CLI。
-- 微博和微信朋友圈来源适配器。
-- 个人知识图谱可视化。
-- 认知报告生成和 AI Thinking Partner。
-- 图形化本地用户界面。
+- 语义检索、向量索引和混合排序；当前检索为关键词重叠。
+- 自动转换所有历史 v0.7 数据库结构；当前仅支持已识别的 v0.2.0/v0.2.1 结构，未知版本会拒绝执行，Markdown 人生档案和原始社交媒体文件仍需独立导入。
+- 完整桌面应用、首次启动向导、正式记忆审核/入库界面、导入候选确认流程和报告可视化。
+- 访谈 AI 自适应追问、候选记忆审核界面。
+- 平台登录、网页自动化采集或官方 API 连接器。
+- 对各种真实平台导出格式的全面兼容；目前采用保守字段映射。
+- 个人知识图谱可视化和完整图形化本地用户界面。
 
 路线图描述的是后续计划。只有在源代码和测试可核验后，才会将功能标记为已实现。
 
 ### License
 
-尚未选择许可证。在添加许可证文件之前，本 README 不授予复制、修改或再分发权限。接受外部贡献前，维护者应先确定许可证。
+ATHENA is released under the [MIT License](LICENSE). You may use, modify, distribute, sublicense and sell copies of the software, subject to the license terms. The license does not grant rights to personal data, trademarks, platform content, or third-party materials that are not part of this repository.
 
 ## English
 
@@ -155,4 +180,4 @@ ATHENA — Personal Intelligence is an open-source, local-first platform for pre
 
 **Principles:** local-first ownership of personal data; explicit authorization for every data source; evidence and provenance for material conclusions; human review before important memory changes; clear separation of facts, opinions, AI observations and unknowns; no bypassing of platform access controls or privacy settings; public repository contains generic code and synthetic data only.
 
-**Project status:** The first reusable memory-core and interview-validation functions are implemented with automated tests. Social-source adapters, cognitive reports, and the user-facing AI application remain planned.
+**Project status:** The reusable memory core, file-based social import, interview engine, evidence-first cognitive report, and opt-in multi-turn Thinking Partner CLI have initial implementations with automated tests. A complete user-facing AI chat application remains planned.
