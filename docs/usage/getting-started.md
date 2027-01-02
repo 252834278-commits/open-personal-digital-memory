@@ -1,0 +1,71 @@
+# ATHENA Getting Started
+
+## Requirements
+
+- Python 3.11 or later.
+- A local directory for the SQLite archive and private session files.
+- Optional: an OpenAI-compatible model endpoint. ATHENA does not require a model to initialize or manage local memories.
+
+## Install from source
+
+\`\`\`bash
+git clone https://github.com/sunday-up/open-personal-digital-memory.git
+cd open-personal-digital-memory
+git checkout feature/cli-backup-restore
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e ".[dev]"
+\`\`\`
+
+On Windows, activate the environment with \`.venv\\Scripts\\activate\`.
+
+## Check the environment
+
+\`\`\`bash
+athena doctor
+\`\`\`
+
+The diagnostic command is read-only. It reports Python compatibility, optional encryption support, model configuration presence, and—if supplied—SQLite integrity.
+
+## Create a local archive
+
+\`\`\`bash
+mkdir -p ./data ./private
+athena init --db ./data/athena.sqlite
+athena doctor --db ./data/athena.sqlite
+athena stats --db ./data/athena.sqlite
+\`\`\`
+
+ATHENA refuses to initialize a database that already contains application tables. It never imports or overwrites personal records during initialization.
+
+## Start the local browser interface
+
+\`\`\`bash
+athena serve --db ./data/athena.sqlite --session ./private/athena.chat.json
+\`\`\`
+
+Open the loopback URL printed in the terminal. The web server binds only to localhost/127.0.0.1 and rejects unexpected Host/Origin headers. Do not expose it through a reverse proxy, port forwarding, or LAN binding.
+
+The interface includes:
+- Memory statistics and read-only search.
+- Nine-dimension interview progress and answer capture as pending-review candidates.
+- Authorized social export preview and a separate explicit commit action to append pending-review memories.
+- Evidence-based cognitive report view.
+- Optional multi-turn AI chat with per-request model-processing consent.
+
+## Optional AI provider
+
+Set local environment variables for an OpenAI-compatible endpoint:
+
+\`\`\`bash
+export ATHENA_LLM_BASE_URL="https://provider.example/v1"
+export ATHENA_LLM_MODEL="your-model"
+export ATHENA_LLM_API_KEY="your-key"
+\`\`\`
+
+Do not put API keys in source files, command-line arguments, chat messages, or Git. Each chat request requires the user to explicitly authorize model processing in the UI or with the CLI flag.
+
+## Important project status
+
+The current feature branch is a development build. It is not yet a signed Mac application or one-click installer. Before using real personal records, test the workflow with synthetic data and create a verified encrypted backup. The graphical onboarding wizard, full review queue, report visualizations, and release packaging remain future work.
