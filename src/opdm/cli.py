@@ -15,7 +15,10 @@ from opdm.archive.relations import (
 )
 from opdm.ingestion.common import ingest_file, export_candidates
 from opdm.cognitive.report import build_report_from_database
-from opdm.thinking_partner.context import build_context_from_database
+from opdm.thinking_partner.context import build_context_from_database, load_approved_records
+from opdm.thinking_partner.provider import ask_with_provider
+from opdm.thinking_partner.openai_compatible import OpenAICompatibleProvider
+from opdm.thinking_partner.session import create_session, load_session as load_chat_session, save_session as save_chat_session, append_turn, history_for_prompt
 from opdm.interview.engine import (new_session, get_progress, select_next_question, record_answer, update_dimension, load_session, save_session, STATUSES)
 
 
@@ -123,6 +126,21 @@ def _parser() -> argparse.ArgumentParser:
     thinking_context.add_argument("--limit", type=int, default=12)
     thinking_context.add_argument("--max-chars", type=int, default=6000)
 
+    chat = sub.add_parser("chat", help="Use an explicitly configured model with local approved memory context")
+    chat_sub = chat.add_subparsers(dest="chat_command", required=True)
+    chat_init = chat_sub.add_parser("init", help="Create a local private chat session")
+    chat_init.add_argument("--session", required=True)
+    chat_ask = chat_sub.add_parser("ask", help="Ask a question; question text is read from a file or stdin")
+    chat_ask.add_argument("--db", required=True)
+    chat_ask.add_argument("--session", required=True)
+    chat_ask.add_argument("--question-file", default="-", help="Question text file; use - for stdin")
+    chat_ask.add_argument("--base-url", default=os.environ.get("ATHENA_LLM_BASE_URL"))
+    chat_ask.add_argument("--model", default=os.environ.get("ATHENA_LLM_MODEL"))
+    chat_ask.add_argument("--allow-model-processing", action="store_true",
+                          help="Explicitly authorize sending retrieved personal context to the configured model")
+    chat_ask.add_argument("--max-context-chars", type=int, default=6000)
+    chat_ask.add_argument("--history-turns", type=int, default=6)
+
     cognitive = sub.add_parser("cognitive-report", help="Build an evidence-linked cognitive report")
     cognitive.add_argument("--db", required=True)
     cognitive.add_argument("--output", required=True)
@@ -227,6 +245,53 @@ def main(argv: list[str] | None = None) -> int:
                 "review_status": "pending_review",
                 "output": output
             }, ensure_ascii=False, indent=2))
+        elif args.command == "chat":
+            if args.chat_command == "init":
+                session_path = os.path.expanduser(args.session)
+                save_chat_session(create_session(), session_path, overwrite=False)
+                print(json.dumps({"session": session_path, "created": True}, ensure_ascii=False))
+            elif args.chat_command == "ask":
+                if not args.allow_model_processing:
+                    raise PermissionError("Explicit consent required: pass --allow-model-processing to send personal context to the model")
+                if not args.base_url:
+                    raise ValueError("Set --base-url or ATHENA_LLM_BASE_URL")
+                if not args.model:
+                    raise ValueError("Set --model or ATHENA_LLM_MODEL")
+                question = sys.stdin.read() if args.question_file == "-" else open(
+                    os.path.expanduser(args.question_file), encoding="utf-8"
+                ).read()
+                if not question.strip():
+                    raise ValueError("Question is empty")
+                session_state = load_chat_session(args.session)
+                records = load_approved_records(args.db)
+                provider = OpenAICompatibleProvider(
+                    base_url=args.base_url,
+                    model=args.model,
+                    allow_model_processing=True,
+                )
+                result = ask_with_provider(
+                    provider, records, question,
+                    max_chars=args.max_context_chars,
+                    conversation_history=history_for_prompt(
+                        session_state, max_turns=args.history_turns
+                    ),
+                )
+                citation_ids = [item["memory_id"] for item in result["citations"]]
+                updated_session = append_turn(
+                    session_state, question, result["answer"], citation_ids
+                )
+                save_chat_session(updated_session, args.session, overwrite=True)
+                print(json.dumps({
+                    "answer": result["answer"],
+                    "citations": result["citations"],
+                    "cited_memory_ids": result["cited_memory_ids"],
+                    "unsupported_citations": result["unsupported_citations"],
+                    "citation_validation_passed": result["citation_validation_passed"],
+                    "evidence_status": result["evidence_status"],
+                    "session_id": updated_session["session_id"],
+                    "warning": None if result["citation_validation_passed"] else
+                        "The model cited memory IDs that were not included in retrieved evidence."
+                }, ensure_ascii=False, indent=2))
         elif args.command == "thinking-context":
             output = os.path.expanduser(args.output)
             if os.path.exists(output):
