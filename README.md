@@ -143,13 +143,14 @@ AI Applications (Personal Q&A / Decision Support / Reflection)
 - 本地证据检索与上下文包生成，只使用已确认且当前有效的事实和本人观点。
 - 可显式注入的 ThinkingProvider 接口，以及显式授权的 OpenAI-compatible HTTP provider。
 - 本地多轮聊天会话存储、有限历史窗口和模型引用 ID 校验。
+- 回环地址绑定的本地浏览器界面：档案统计、只读搜索和显式授权的 AI 对话。
 - GitHub Actions 自动运行 pytest。
 
 **尚未实现：**
 - 基于 OpenAI-compatible Chat Completions 的显式 opt-in 多轮 CLI 对话；远程端点要求 HTTPS，密钥通过环境变量读取。
 - 基础引用 ID 校验（检测模型引用了检索上下文之外的 memory ID；不等同于语义支持验证）。
 - 语义检索、向量索引和混合排序；当前检索为关键词重叠。
-- 图形化模型配置、密钥管理和数据传输授权 UI。
+- 完整桌面应用、首次启动向导、访谈编辑器、记忆审核队列和报告可视化。
 - 访谈 AI 自适应追问、候选记忆审核界面。
 - 平台登录、网页自动化采集或官方 API 连接器。
 - 对各种真实平台导出格式的全面兼容；目前采用保守字段映射。
