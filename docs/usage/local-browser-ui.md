@@ -26,6 +26,7 @@ Open the loopback URL printed by the command (default \`http://127.0.0.1:8765\`)
 
 - The server binds only to a loopback address; it refuses public/LAN bind hosts.
 - It is not an internet-facing web application and has no user authentication. Do not proxy it, port-forward it, or expose it to a network.
+- Requests with unexpected Host headers or cross-origin Origin headers are rejected to reduce DNS-rebinding and cross-site request risks.
 - The browser page loads no external scripts, fonts, analytics, or assets.
 - The SQLite archive is read-only for search and chat retrieval.
 - The chat question, approved evidence excerpts, and recent conversation history are sent to the configured model only when the user checks the explicit consent box and submits.
