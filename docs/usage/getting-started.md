@@ -14,7 +14,7 @@ cd open-personal-digital-memory
 git checkout feature/cli-backup-restore
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
+python -m pip install --upgrade pip setuptools wheel
 python -m pip install -e ".[dev]"
 \`\`\`
 
@@ -82,3 +82,23 @@ athena inspect-archive --db /path/to/personal_memory.sqlite
 This reports recognized tables, column compatibility, row counts and SQLite integrity without changing the database. It does not migrate or import records. Review the report and design an explicit field mapping before any migration. See [Archive Compatibility Check](../architecture/archive-compatibility.md).
 
 Only use \`athena init\` when creating a separate, new archive at a path that does not contain your existing database.
+
+
+### Troubleshooting: editable install says setup.py or setup.cfg is missing
+
+This project uses a modern \`pyproject.toml\` build configuration. Older pip versions (for example pip 21.x) do not fully support editable installs through the PEP 660 interface and may report that \`setup.py\` or \`setup.cfg\` is missing even though \`pyproject.toml\` exists.
+
+Inside the activated virtual environment, upgrade the build tools and retry:
+
+\`\`\`bash
+python -m pip install --upgrade pip setuptools wheel
+python -m pip install -e .
+\`\`\`
+
+Then verify that the command is available:
+
+\`\`\`bash
+athena --help
+\`\`\`
+
+If the install still fails, capture the complete pip error output. Do not run archive inspection or migration commands until installation succeeds.
