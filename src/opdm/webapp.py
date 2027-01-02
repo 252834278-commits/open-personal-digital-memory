@@ -132,6 +132,18 @@ def create_server(
             self.end_headers()
             self.wfile.write(body)
 
+        def _is_local_request(self) -> bool:
+            port = self.server.server_port
+            allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+            if self.headers.get("Host", "") not in allowed_hosts:
+                return False
+            origin = self.headers.get("Origin")
+            if origin:
+                parsed_origin = urlparse(origin)
+                if parsed_origin.scheme != "http" or parsed_origin.netloc not in allowed_hosts:
+                    return False
+            return True
+
         def _json_body(self, max_bytes: int = 32768):
             length = int(self.headers.get("Content-Length", "0"))
             if length < 1 or length > max_bytes:
