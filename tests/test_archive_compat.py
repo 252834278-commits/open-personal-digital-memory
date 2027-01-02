@@ -35,7 +35,7 @@ def test_inspect_legacy_archive_is_read_only_and_reports_mapping(tmp_path: Path)
     assert report["compatibility"]["memory_records"]["status"] == "compatible"
     assert "memory_id" in report["compatibility"]["memory_records"]["mapped_fields"]
     assert report["compatibility"]["sources"]["status"] == "compatible"
-    assert report["compatibility"]["people"]["status"] == "missing_table"
+    assert report["compatibility"]["people"]["status"] == "compatible"
     assert report["migration_policy"] == "inspect_only_no_data_changes"
     assert db.read_bytes() == before
 
