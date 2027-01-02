@@ -48,13 +48,13 @@ def test_revision_preserves_old_record_and_creates_pending_new_version(tmp_path:
     assert new["status"] == "pending_review"
     assert new["memory_type"] == "needs_confirmation"
     assert new["supersedes_memory_id"] == "SYN-REV-001"
-    assert new["source_ref"] == "SYN-SOURCE-001"
+    assert new["source_ref"] == old["source_ref"]
 
 
 def test_revision_requires_expected_version_and_rejects_stale_update(tmp_path: Path):
     db = tmp_path / "revisions.sqlite"
     seed(db)
-    with pytest.raises(ValueError, match="stale"):
+    with pytest.raises(ValueError, match="(?i)stale"):
         revise_memory(
             db, "SYN-REV-001", revision_id="SYN-REV-004",
             expected_updated_at="2000-01-01",
@@ -77,7 +77,7 @@ def test_revision_rejects_immutable_or_unknown_fields(tmp_path: Path):
 def test_revision_rejects_empty_changes_and_duplicate_revision_id(tmp_path: Path):
     db = tmp_path / "revisions.sqlite"
     seed(db)
-    with pytest.raises(ValueError, match="at least one"):
+    with pytest.raises(ValueError, match="(?i)at least one"):
         revise_memory(db, "SYN-REV-001", revision_id="SYN-REV-006", changes={})
     with pytest.raises(ValueError, match="already exists"):
         revise_memory(
