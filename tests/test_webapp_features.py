@@ -133,7 +133,9 @@ def test_web_import_commit_requires_second_explicit_confirmation_and_is_idempote
             row = con.execute(
                 "SELECT memory_type,status,source_context FROM memory_records WHERE content='Synthetic post approved for pending-review import'"
             ).fetchone()
-        assert row["memory_type"] == "needs_confirmation"\n        assert row["status"] == "pending_review"\n        assert "SYN-WEB-COMMIT-001" in row["source_context"]
+        assert row["memory_type"] == "needs_confirmation"
+        assert row["status"] == "pending_review"
+        assert "SYN-WEB-COMMIT-001" in row["source_context"]
     finally:
         server.shutdown()
         server.server_close()
