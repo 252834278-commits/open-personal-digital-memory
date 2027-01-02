@@ -6,6 +6,7 @@ import json
 import os
 import sys
 
+from opdm.archive.compat import inspect_archive
 from opdm.archive.backup import create_encrypted_backup, restore_encrypted_backup
 from opdm.archive.database import initialize_database, get_schema_version, migrate_database
 from opdm.archive.importer import import_jsonl
@@ -40,6 +41,10 @@ def _key_from_environment() -> bytes:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="athena", description="Local-first personal memory archive")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    inspect = sub.add_parser("inspect-archive", help="Inspect an existing archive read-only; no migration or import")
+    inspect.add_argument("--db", required=True)
+    inspect.add_argument("--output")
 
     doctor = sub.add_parser("doctor", help="Run read-only environment and database diagnostics")
     doctor.add_argument("--db")
@@ -226,6 +231,15 @@ def main(argv: list[str] | None = None) -> int:
     parser = _parser()
     args = parser.parse_args(argv)
     try:
+        if args.command == "inspect-archive":
+            report = inspect_archive(args.db)
+            rendered = json.dumps(report, ensure_ascii=False, indent=2)
+            if args.output:
+                output = os.path.expanduser(args.output)
+                with open(output, "x", encoding="utf-8") as handle:
+                    handle.write(rendered + "\n")
+            print(rendered)
+            return 0 if report["overall_status"] == "ready_for_mapping" else 1
         if args.command == "doctor":
             result = run_diagnostics(args.db)
             print(json.dumps(result, ensure_ascii=False, indent=2))
