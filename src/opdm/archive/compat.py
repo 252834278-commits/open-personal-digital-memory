@@ -119,6 +119,14 @@ def inspect_archive(db_path: str | Path) -> dict:
                     "foreign_key_violations": foreign_key_violations,
                 },
                 "compatibility": compatibility,
+                "copy_integration": {
+                    "status": "compatible" if integration_compatible else "needs_mapping_or_repair",
+                    "required_tables_missing": missing_integration_tables,
+                    "required_columns_missing": missing_integration_columns,
+                    "schema_versions": versions,
+                    "unsupported_schema_versions": unsupported_schema_versions,
+                    "copy_then_migrate_supported": integration_compatible,
+                },
                 "overall_status": (
                     "ready_for_mapping"
                     if compatibility["memory_records"]["status"] == "compatible"
