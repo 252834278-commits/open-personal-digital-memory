@@ -53,3 +53,29 @@ def test_inspect_archive_rejects_missing_file(tmp_path: Path):
     import pytest
     with pytest.raises(FileNotFoundError):
         inspect_archive(tmp_path / "missing.sqlite")
+
+
+def test_inspect_archive_reports_copy_integration_compatibility(tmp_path: Path):
+    from opdm.archive.database import initialize_database
+    db = tmp_path / "native-v020.sqlite"
+    initialize_database(db)
+    report = inspect_archive(db)
+    assert report["copy_integration"]["status"] == "compatible"
+    assert report["copy_integration"]["copy_then_migrate_supported"] is True
+    assert report["database"]["schema_versions"] == ["0.2.0"]
+
+
+def test_inspect_archive_marks_unsupported_schema_for_manual_mapping(tmp_path: Path):
+    db = tmp_path / "unsupported.sqlite"
+    with sqlite3.connect(db) as con:
+        con.executescript("""
+        CREATE TABLE memory_records (
+          memory_id TEXT, category TEXT, title TEXT, content TEXT,
+          memory_type TEXT, source_type TEXT, recorded_at TEXT, status TEXT
+        );
+        CREATE TABLE schema_version (version TEXT, applied_at TEXT);
+        INSERT INTO schema_version VALUES ('0.9.9','now');
+        """)
+    report = inspect_archive(db)
+    assert report["copy_integration"]["status"] == "needs_mapping_or_repair"
+    assert report["copy_integration"]["unsupported_schema_versions"] == ["0.9.9"]
