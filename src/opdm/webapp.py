@@ -9,6 +9,7 @@ import tempfile
 from urllib.parse import parse_qs, urlparse
 
 from opdm.archive.query import get_stats, search_memories
+from opdm.archive.review import list_review_queue, review_memory
 from opdm.cognitive.report import build_report_from_database
 from opdm.ingestion.common import ingest_file, IngestionBatch, commit_candidates_to_archive
 from opdm.interview.engine import (
@@ -49,7 +50,7 @@ label{display:block;margin:10px 0}footer{margin:30px 0;color:#667085;font-size:.
 <header><h1>ATHENA</h1><div class="muted">Personal Intelligence · Local-first</div></header>
 <section class="card"><h2>本地档案</h2><div id="stats" class="stats">正在读取…</div><div class="muted">只读取本机 SQLite 档案，不会上传。</div></section>
 <section class="card"><h2>记忆搜索</h2><input id="query" type="search" placeholder="搜索已确认的个人记忆"><button id="search">搜索</button><div id="results" class="result" hidden></div></section>
-<section class="card"><h2>人生访谈</h2><div id="interview-progress" class="muted">正在读取访谈进度…</div><button id="next-question">获取下一个问题</button><div id="interview-question" class="result" hidden></div>
+<section class="card"><h2>记忆审核工作台</h2><div id="review-queue" class="result">正在读取待审核记忆…</div><div id="review-controls" hidden><label>确认类型<select id="review-type"><option value="confirmed_fact">确认事实</option><option value="personal_opinion">确认本人观点</option></select></label><input id="review-reason" placeholder="审核原因（可选）"><div class="row"><button id="review-confirm">确认</button><button id="review-clarify">需要澄清</button><button id="review-reject">拒绝</button></div></div><div id="review-status" class="muted"></div></section>\n<section class="card"><h2>人生访谈</h2><div id="interview-progress" class="muted">正在读取访谈进度…</div><button id="next-question">获取下一个问题</button><div id="interview-question" class="result" hidden></div>
 <textarea id="interview-answer" placeholder="输入你的回答…"></textarea><label><input id="prompted" type="checkbox"> 这是在追问提示后给出的回答</label><button id="save-answer">保存为待审核候选</button><div id="interview-status" class="muted"></div></section>
 <section class="card"><h2>数字痕迹导入预览</h2><select id="source-type"><option value="weibo">微博</option><option value="wechat_moments">微信朋友圈</option></select><input id="source-file" type="file" accept=".json,.jsonl,.ndjson"><label><input id="source-consent" type="checkbox"> 我确认有权处理所选文件中的内容</label><button id="preview-import">预览导入</button><button id="commit-import" hidden>将预览内容写入待审核档案</button><div id="import-preview" class="result" hidden></div></section>
 <section class="card"><h2>个人认知报告</h2><button id="build-report">读取认知报告</button><div id="report" class="result" hidden></div></section>
@@ -63,7 +64,7 @@ label{display:block;margin:10px 0}footer{margin:30px 0;color:#667085;font-size:.
 const $=id=>document.getElementById(id);
 async function api(url,options){const r=await fetch(url,options);const data=await r.json();if(!r.ok)throw new Error(data.error||("HTTP "+r.status));return data}
 async function loadStats(){try{const s=await api("/api/status");$("stats").textContent=s.total_memories+" 条记忆"}catch(e){$("stats").textContent="读取失败："+e.message}}
-async function loadProgress(){try{const p=await api("/api/interview/progress");$("interview-progress").textContent="已完成 "+p.completed+" / "+p.total_dimensions+" 个维度；已提问 "+p.questions_asked+" 次"}catch(e){$("interview-progress").textContent=e.message}}
+async function loadReviewQueue(){try{const rows=await api("/api/review-queue");window.reviewRows=rows;$("review-queue").textContent=rows.length?JSON.stringify(rows,null,2):"当前没有待审核记忆";$("review-controls").hidden=!rows.length}catch(e){$("review-queue").textContent=e.message}}\nasync function decideReview(decision){const rows=window.reviewRows||[];if(!rows.length)return;const item=rows[0];try{const result=await api("/api/review",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({memory_id:item.memory_id,decision,expected_status:item.status,memory_type:decision==="confirm"?$("review-type").value:undefined,reason:$("review-reason").value})});$("review-status").textContent="已处理："+result.memory_id+" → "+result.status;loadReviewQueue();loadStats()}catch(e){$("review-status").textContent=e.message}}\n$("review-confirm").onclick=()=>decideReview("confirm");$("review-clarify").onclick=()=>decideReview("clarify");$("review-reject").onclick=()=>decideReview("reject");\nasync function loadProgress(){try{const p=await api("/api/interview/progress");$("interview-progress").textContent="已完成 "+p.completed+" / "+p.total_dimensions+" 个维度；已提问 "+p.questions_asked+" 次"}catch(e){$("interview-progress").textContent=e.message}}
 let currentQuestion=null;
 $("search").onclick=async()=>{try{const q=$("query").value.trim();const rows=await api("/api/search?q="+encodeURIComponent(q));$("results").hidden=false;$("results").textContent=JSON.stringify(rows,null,2)}catch(e){$("results").hidden=false;$("results").textContent=e.message}};
 $("next-question").onclick=async()=>{try{currentQuestion=await api("/api/interview/next");$("interview-question").hidden=false;$("interview-question").textContent=currentQuestion.question||"当前没有待提问维度";}catch(e){$("interview-status").textContent=e.message}};
@@ -81,7 +82,7 @@ try{const result=await api("/api/chat",{method:"POST",headers:{"Content-Type":"a
 $("answer").hidden=false;$("answer").textContent=result.answer+"\n\n证据："+result.citations.map(x=>x.memory_id).join(", ")+"\n引用检查："+(result.citation_validation_passed?"通过":"存在未检索到的引用");
 $("chat-status").textContent="完成";$("question").value=""
 }catch(e){$("chat-status").textContent=e.message}finally{$("ask").disabled=false}};
-loadStats();loadProgress();
+loadStats();loadProgress();loadReviewQueue();
 </script></body></html>"""
 
 
@@ -177,6 +178,11 @@ def create_server(
                     return self._send(200, search_memories(db_path, query, status="confirmed", limit=50))
                 except Exception as exc:
                     return self._send(400, {"error": str(exc)})
+            if parsed.path == "/api/review-queue":
+                try:
+                    return self._send(200, list_review_queue(db_path))
+                except Exception as exc:
+                    return self._send(400, {"error": str(exc)})
             if parsed.path == "/api/interview/progress":
                 try:
                     return self._send(200, get_progress(load_interview_session(interview_file)))
@@ -199,6 +205,17 @@ def create_server(
                 return self._send(403, {"error": "Host or Origin is not a permitted local origin"})
             parsed = urlparse(self.path)
             try:
+                if parsed.path == "/api/review":
+                    body = self._json_body()
+                    result = review_memory(
+                        db_path,
+                        body.get("memory_id", ""),
+                        decision=body.get("decision", ""),
+                        expected_status=body.get("expected_status", ""),
+                        memory_type=body.get("memory_type"),
+                        reason=body.get("reason"),
+                    )
+                    return self._send(200, result)
                 if parsed.path == "/api/interview/answer":
                     body = self._json_body()
                     state = load_interview_session(interview_file)
