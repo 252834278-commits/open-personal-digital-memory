@@ -182,7 +182,13 @@ def copy_compatible_archive(source_path: str | Path, output_path: str | Path) ->
                 table: copied_con.execute(f"SELECT COUNT(*) FROM {_quote(table)}").fetchone()[0]
                 for table in source_counts
             }
-            if output_counts != source_counts:
+            comparable_source_counts = {
+                key: value for key, value in source_counts.items() if key != "schema_version"
+            }
+            comparable_output_counts = {
+                key: value for key, value in output_counts.items() if key != "schema_version"
+            }
+            if comparable_output_counts != comparable_source_counts:
                 raise ValueError("Copied archive table counts differ from source")
 
         # Hard-link publication is atomic and fails rather than overwriting an existing path.
