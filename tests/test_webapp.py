@@ -101,14 +101,12 @@ def test_web_server_rejects_non_loopback_bind_host(tmp_path: Path):
 def test_web_ui_rejects_host_header_not_matching_loopback_origin(tmp_path: Path):
     server, thread = start_server(tmp_path)
     try:
-        request = Request(f"http://127.0.0.1:{server.server_port}/api/status")
-        request.add_header("Host", f"attacker.example:{server.server_port}")
-        try:
-            urlopen(request)
-        except HTTPError as exc:
-            assert exc.code == 403
-        else:
-            raise AssertionError("Expected hostile Host header to be rejected")
+        from http.client import HTTPConnection
+        connection = HTTPConnection("127.0.0.1", server.server_port)
+        connection.request("GET", "/api/status", headers={"Host": f"attacker.example:{server.server_port}"})
+        response = connection.getresponse()
+        assert response.status == 403
+        connection.close()
     finally:
         server.shutdown()
         server.server_close()
